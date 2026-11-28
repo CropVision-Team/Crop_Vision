@@ -134,8 +134,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
         return;
       }
 
-      setState(() =>
-          _statusMessage = context.tr('uploading_image', listen: false));
+      setState(
+          () => _statusMessage = context.tr('uploading_image', listen: false));
       final imageUrl = await service.uploadLeafImage(bytes);
 
       // ---- Stage 2: Disease Classification (real trained model) ----

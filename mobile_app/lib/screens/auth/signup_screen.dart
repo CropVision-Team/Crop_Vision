@@ -74,8 +74,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             prefixIcon: const Icon(Icons.person_outline),
                             border: const OutlineInputBorder(),
                           ),
-                          validator: (v) =>
-                              (v == null || v.isEmpty) ? context.tr('required') : null,
+                          validator: (v) => (v == null || v.isEmpty)
+                              ? context.tr('required')
+                              : null,
                         ),
                         const SizedBox(height: 16),
                         TextFormField(

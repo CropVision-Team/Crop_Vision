@@ -77,8 +77,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
             TextField(
               controller: descController,
-              decoration:
-                  InputDecoration(labelText: context.tr('description_optional')),
+              decoration: InputDecoration(
+                  labelText: context.tr('description_optional')),
             ),
           ],
         ),

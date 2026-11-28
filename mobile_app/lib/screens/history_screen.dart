@@ -27,7 +27,8 @@ class HistoryScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('${context.tr('error')}: ${snapshot.error}'));
+            return Center(
+                child: Text('${context.tr('error')}: ${snapshot.error}'));
           }
           final items = snapshot.data ?? [];
           if (items.isEmpty) {
@@ -78,8 +79,8 @@ class HistoryScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: color,
                             borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(16),
-                                bottomLeft: Radius.circular(16),
+                              topLeft: Radius.circular(16),
+                              bottomLeft: Radius.circular(16),
                             ),
                           ),
                         ),
@@ -117,7 +118,8 @@ class HistoryScreen extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  d.predictedDisease ?? context.tr('unverified_image'),
+                                  d.predictedDisease ??
+                                      context.tr('unverified_image'),
                                   style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       color: textColor),

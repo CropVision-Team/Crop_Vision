@@ -305,7 +305,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                             child: CircularProgressIndicator(
                                                 strokeWidth: 2))
                                         : const _GoogleGlyph(),
-                                    label: Text(context.tr('continue_with_google')),
+                                    label: Text(
+                                        context.tr('continue_with_google')),
                                   ),
                                   const SizedBox(height: 10),
                                   OutlinedButton.icon(
@@ -328,7 +329,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 strokeWidth: 2,
                                                 color: Colors.white))
                                         : const Icon(Icons.apple, size: 20),
-                                    label: Text(context.tr('continue_with_apple')),
+                                    label:
+                                        Text(context.tr('continue_with_apple')),
                                   ),
                                 ],
                               ),

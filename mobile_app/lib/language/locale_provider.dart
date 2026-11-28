@@ -138,4 +138,3 @@ extension LocalizationExtension on BuildContext {
     return provider.translate(key);
   }
 }
-

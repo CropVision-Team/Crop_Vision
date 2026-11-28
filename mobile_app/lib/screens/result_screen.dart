@@ -214,8 +214,7 @@ class _ResultScreenState extends State<ResultScreen> {
             Text(context.tr('prevention_guidance'),
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text(diagnosis.preventionTips ??
-                context.tr('no_prevention')),
+            Text(diagnosis.preventionTips ?? context.tr('no_prevention')),
             if (cropName != null) ...[
               const SizedBox(height: 20),
               _calendarCard(context, cropName),

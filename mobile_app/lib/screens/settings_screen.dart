@@ -28,19 +28,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: kSupportedLocales.keys.map((code) {
-              final isSelected =
-                  localeProvider.locale.languageCode == code;
+              final isSelected = localeProvider.locale.languageCode == code;
               return ListTile(
                 title: Text(
                   kLanguageNativeNames[code] ?? code,
                   style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
                     color: isSelected ? AppColors.canopy : null,
                   ),
                 ),
                 trailing: isSelected
                     ? const Icon(Icons.check_circle, color: AppColors.canopy)
-                    : const Icon(Icons.radio_button_unchecked, color: Colors.grey),
+                    : const Icon(Icons.radio_button_unchecked,
+                        color: Colors.grey),
                 onTap: () {
                   localeProvider.setLocaleCode(code);
                   Navigator.of(ctx).pop();
