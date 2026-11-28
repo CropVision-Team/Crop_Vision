@@ -135,10 +135,7 @@ each:
 | Mild symptoms | Passes gates → correct disease, low-percentage G1 |
 | Blurry photo | **Rejected at Image Quality Gate** |
 | Very dark photo | **Rejected at Image Quality Gate** |
-| Non-plant object (e.g. a laptop) | Should be **rejected at the
-  Leaf/Non-Leaf Gate** — during development this specific case (a
-  laptop photo) was observed to incorrectly pass the leaf-check
-  heuristic; see Limitations below. |
+| Non-plant object (e.g. a laptop) | Should be **rejected at the Leaf/Non-Leaf Gate** — during development this specific case (a laptop photo) was observed to incorrectly pass the leaf-check heuristic; see Limitations below. |
 
 ---
 
