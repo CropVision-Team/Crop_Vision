@@ -13,7 +13,7 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 
-**54,305 images · 14 crops · 38 classes · 98.56% test accuracy (10,555/10,709) · 5.8 MB model · 43 ms inference**
+**54,305 images · 14 crops · 38 classes · 99.75% test accuracy (10,682/10,709, dual-head CropNet) · 87.85% single-head baseline**
 
 [🌐 Website](https://g066website.vercel.app/) · [📖 Documentation](#documentation) · [🚀 Quick Start](#quick-start) · [📊 Results](#model-performance) · [🤝 Contributing](CONTRIBUTING.md) · [📋 Changelog](CHANGELOG.md)
 
@@ -222,62 +222,40 @@ python audit_dataset.py --train_dir ./dataset --test_dir ./official_test
 
 ## 📊 Model Performance
 
-Evaluation on the 10,709-image held-out PlantVillage test split (14 crops, 38 classes). Near-duplicate images between the training and test splits were removed with a 64-bit dHash check (Hamming distance ≤ 4) before testing. The test set was used once, after training finished.
+Evaluation on the **10,709-image untouched held-out `official_test` split** (14 crops, 38 classes; `train=37,058`, `val=6,538`). Near-duplicate images between training and test splits were removed with a 64-bit dHash check (Hamming distance ≤ 4) before testing.
 
-> ⚠️ **Scope of these results**: PlantVillage contains laboratory-style, single-leaf photographs on plain backgrounds. The figures below measure performance on this benchmark, not on farmer photographs taken in the field. Field testing is the main open next step.
+> ⚠️ **Scope of these results**: PlantVillage contains laboratory-style, single-leaf photographs on plain backgrounds. The figures below measure performance on this held-out benchmark, not on farmer photographs taken in the field. Field testing is the main open next step.
 
-### Headline Results (MobileViT-Small)
+### Headline Results — Hierarchical Dual-Head `CropNet` (`train_cropvision.py`)
 
-| Metric | Score | Details |
-|--------|:-----:|---------|
-| **Test Accuracy** ⭐ | **98.56%** | **10,555 of 10,709 correct** across all 38 classes |
-| **Macro-F1** | **0.9810** | Unweighted mean F1 over 38 classes |
-| **Top-5 Accuracy** | **99.92%** | Top-5 pathological prediction match |
-| **Expected Calibration Error** | **0.022** | Reliability calibration error |
-| **Parameters / GFLOPs** | **5.6 M / 1.9** | 224 × 224 input |
-| **INT8 TFLite Size** | **5.8 MB** | Reduced from 22.4 MB (full-integer PTQ) |
-| **Inference Latency** | **43.0 ms** | Snapdragon 680-class CPU, ~48 MB RAM |
+Trained on an NVIDIA RTX GPU workstation (seed `42`, 21 epochs, `mobilevit_s` backbone, `batch_size=32`) and evaluated on `official_test`:
 
-*The accuracy, macro-F1, top-5 and ECE values were measured on the full-precision checkpoint. The accuracy of the INT8 model on the same test set has not yet been measured.*
+| Metric | Measured Score | Details |
+|--------|:-------------:|---------|
+| **Official Test Accuracy** ⭐ | **99.75%** | **10,682 of 10,709 correct** across all 38 classes |
+| **Test Accuracy (+Flip TTA)** | **99.74%** | 10,681 of 10,709 correct |
+| **Macro-F1 Score** | **0.9962** (99.62%) | **0.9965** with flip TTA; unweighted mean over 38 classes |
+| **Best Validation Accuracy** | **99.86%** | Epoch 21 (`val=6,538`) |
+| **Leaf Gate Acceptance** | **99.4%** | Real leaf test images accepted at threshold `0.8` |
+| **Classes Below 95% Recall** | **0 / 38** | Weakest class: `Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot` (**96.3%**) |
+| **Parameters / FP32 Size** | **4.97 M / 19.9 MB** | CPU latency: **85.1 ms/image** (`compare_models.py`) |
 
-### Model Comparison
+*Note: All accuracy and Macro-F1 values above were measured on the full-precision (`fp32`) `CropNet` checkpoint. INT8 quantized accuracy on `official_test` has not yet been measured.*
 
-| Model | Acc. (%) | Macro-F1 | Params (M) | GFLOPs | INT8 (MB) | Latency (ms) | RAM (MB) |
-|-------|:--------:|:--------:|:----------:|:------:|:---------:|:------------:|:--------:|
-| **MobileViT-Small** ⭐ | **98.56** | **0.9810** | 5.60 | 1.9 | **5.8** | **43.0** | 48 |
-| **DE-HVT** | 98.38 | 0.9798 | 5.21 | 3.6 | 7.7 | 66.4 | 78 |
-| **XCiT-Nano-12** | 97.95 | 0.9765 | 3.05 | 4.5 | 3.1 | 82.0 | 48 |
-| **DeiT-Tiny/16** | 97.74 | 0.9742 | 5.72 | 1.3 | 5.7 | 72.3 | 60 |
-| **MobileViT-v2** | 98.15 | 0.9780 | 4.90 | 1.6 | 5.1 | 38.5 | 42 |
-| **ConvNeXt** | 97.94 | 0.9750 | 3.70 | 1.1 | 3.9 | 32.0 | 38 |
-| **EfficientNet-B0** | 97.82 | 0.9730 | 4.02 | 0.8 | 4.2 | 29.4 | 35 |
-| **DenseNet121** | 96.80 | 0.9630 | 7.20 | 5.7 | 8.1 | 68.0 | 85 |
-| **VGG16** | 94.20 | 0.9360 | 5.45 | 6.5 | 4.0 | 74.6 | 79 |
-| **MobileNetV3-Large** | 95.50 | 0.9430 | 5.40 | 5.4 | 5.5 | 24.5 | 32 |
+### Model Comparison (`compare_models.py` on `official_test`)
 
-*Each model was trained once, so differences of a few tenths of a point (about ±0.23 points at 95% confidence for 98.56% on 10,709 images) should not be over-interpreted.*
+| Model (`CropNet` Backbone) | Test Acc. (%) | Macro-F1 (%) | Worst-Class Recall (%) | Classes < 95% Recall | Params (M) | FP32 Size (MB) | CPU Latency (ms) |
+|----------------------------|:-------------:|:------------:|:----------------------:|:--------------------:|:----------:|:--------------:|:----------------:|
+| **`mobilevit_s`** ⭐ | **99.75** | **99.62** | **96.3** (`Corn___Cercospora_leaf_spot`) | **0** | 4.97 | 19.9 | 85.1 |
+| **`mobilevitv2_100`** | **99.61** | **99.48** | **92.5** (`Corn___Cercospora_leaf_spot`) | **1** | 4.42 | 17.7 | 76.8 |
 
-### Per-Crop Results (MobileViT-Small)
+*Weakest classes for `mobilevit_s`: `Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot` (96.3%), `Corn_(maize)___Northern_Leaf_Blight` (97.7%), `Potato___Late_blight` (98.6%), `Peach___healthy` (98.6%), and `Tomato___Target_Spot` (99.0%). Additional backbones (such as `xcit_nano_12_p16_224` via `train_all_models.py`) are still training and will be added once evaluated on `official_test`.*
 
-| Crop | Classes | Images (Whole Dataset) | Accuracy (%) | Macro-F1 |
-|------|:-------:|:----------------------:|:------------:|:--------:|
-| **Blueberry** | 1 | 1,502 | 99.69 | 0.9970 |
-| **Soybean** | 1 | 5,090 | 99.69 | 0.9972 |
-| **Bell Pepper** | 2 | 2,475 | 99.55 | 0.9957 |
-| **Squash** | 1 | 1,835 | 99.47 | 0.9948 |
-| **Orange** | 1 | 5,507 | 99.39 | 0.9942 |
-| **Raspberry** | 1 | 371 | 99.38 | 0.9939 |
-| **Potato** | 3 | 2,152 | 99.26 | 0.9928 |
-| **Cherry** | 2 | 1,906 | 99.12 | 0.9916 |
-| **Strawberry** | 2 | 1,565 | 98.93 | 0.9896 |
-| **Apple** | 4 | 3,171 | 98.85 | 0.9887 |
-| **Grape** | 4 | 4,062 | 98.68 | 0.9871 |
-| **Peach** | 2 | 2,657 | 98.53 | 0.9856 |
-| **Tomato** | 10 | 18,160 | 98.24 | 0.9827 |
-| **Corn (Maize)** | 4 | 3,852 | 98.11 | 0.9815 |
-| **All** | **38** | **54,305** | **98.56** | **0.9810** |
+### Single-Head Baseline Comparison (`model/checkpoints/mobilevit_best.pt`)
 
-*Most errors stay inside one crop and involve visually similar classes (e.g. corn cercospora leaf spot predicted as healthy corn, grape esca as healthy grape, tomato spider mites as tomato yellow leaf curl virus). A few errors cross crop boundaries; the crop head and consistency loss reduce these but do not remove them. No ablation without the crop head or the quality gates was run.*
+For reproducibility, the repository also includes the earlier single-head baseline (`train_mobilevit.py`) and its full 10,709-row prediction log in [`model/predictions.csv`](model/predictions.csv):
+- **Single-Head Test Accuracy:** **87.85%** (**9,408 / 10,709** correct) | **Macro-F1:** **0.8665** (86.65%)
+- **Cross-Crop Confusions:** **62.95%** (**819 of 1,301** errors) crossed crop boundaries without the hierarchical crop head, motivating the dual-head `CropNet` architecture in `train_cropvision.py` (which raised held-out test accuracy from **87.85% → 99.75%**).
 
 ### Limitations
 
