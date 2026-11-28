@@ -33,7 +33,7 @@ dependencies:
   table_calendar: ^3.1.2
 
   # Remembering whether onboarding has been seen
-  shared_preferences: ^2.5.5
+  shared_preferences: 2.5.3
   # flutter_local_notifications removed for now - reminders are stored
   # in Supabase and shown in-app (calendar_screen.dart), but no actual
   # push notification is scheduled yet. Add this package back (and its
