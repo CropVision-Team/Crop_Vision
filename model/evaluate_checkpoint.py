@@ -7,11 +7,10 @@ Usage:
 import argparse
 from pathlib import Path
 
+import timm
 import torch
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets
-
-import timm
 
 from train_mobilevit import build_transforms, split_train_val_indices
 
@@ -63,9 +62,7 @@ def main():
         transform=build_transforms(training=False),
     )
     if source_dataset.classes != class_names:
-        raise RuntimeError(
-            "Dataset class order does not match the checkpoint class order."
-        )
+        raise RuntimeError("Dataset class order does not match the checkpoint class order.")
 
     if args.split == "validation":
         _, validation_indices = split_train_val_indices(
@@ -81,9 +78,7 @@ def main():
             transform=build_transforms(training=False),
         )
         if evaluation_dataset.classes != class_names:
-            raise RuntimeError(
-                "Official test class order does not match the checkpoint."
-            )
+            raise RuntimeError("Official test class order does not match the checkpoint.")
         split_name = "OFFICIAL TEST"
 
     loader = DataLoader(

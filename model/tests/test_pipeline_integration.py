@@ -1,10 +1,12 @@
 """Integration tests: full run_diagnosis() pipeline, matching the
 Final System Flow diagram end-to-end."""
-import sys
+
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from pipeline import run_diagnosis
+from pipeline import run_diagnosis  # noqa: E402
 
 
 def test_invalid_image_stops_at_verification(blurry_leaf):
@@ -46,6 +48,7 @@ def test_no_expected_crop_skips_context_check(moderate_leaf):
 
 def test_severity_result_consistent_with_standalone_estimator(moderate_leaf):
     from severity_estimation import estimate_severity
+
     standalone = estimate_severity(moderate_leaf)
     piped = run_diagnosis(moderate_leaf)
     assert piped["severity_stage"] == standalone["stage"]
@@ -60,8 +63,10 @@ def test_low_confidence_classification_flags_unknown_crop(moderate_leaf, monkeyp
     # to return a low-confidence result the way real out-of-distribution
     # inference would.
     import pipeline as pipeline_module
+
     monkeypatch.setattr(
-        pipeline_module, "classify_disease_MOCK",
+        pipeline_module,
+        "classify_disease_MOCK",
         lambda image_path: ("SomeUnknownCrop___disease", 0.35),
     )
     result = run_diagnosis(moderate_leaf)
@@ -76,8 +81,10 @@ def test_low_confidence_classification_flags_unknown_crop(moderate_leaf, monkeyp
 
 def test_high_confidence_classification_proceeds_normally(moderate_leaf, monkeypatch):
     import pipeline as pipeline_module
+
     monkeypatch.setattr(
-        pipeline_module, "classify_disease_MOCK",
+        pipeline_module,
+        "classify_disease_MOCK",
         lambda image_path: ("Tomato___Early_blight", 0.85),
     )
     result = run_diagnosis(moderate_leaf)

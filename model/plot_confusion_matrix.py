@@ -8,7 +8,8 @@ Input: the confusion_matrix.csv written by evaluate_test.py
 Usage (from the model folder):
     python evaluate_test.py --split_dir ./official_test --checkpoint ./checkpoints/mobilevit_best.pt
     python plot_confusion_matrix.py                       # reads ./confusion_matrix.csv
-    python plot_confusion_matrix.py --csv path/to/confusion_matrix.csv --out ../docs/research_figures
+    python plot_confusion_matrix.py --csv path/to/confusion_matrix.csv \\
+        --out ../docs/research_figures
 
 Outputs (in --out):
     confusion_matrix_overall.png        large, titled version for viewing
@@ -17,18 +18,19 @@ Outputs (in --out):
 
 Every number in the figure and in the JSON is computed from the CSV. Nothing is simulated.
 """
+
 import argparse
 import csv
 import json
 import re
 from pathlib import Path
 
-import numpy as np
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.colors import PowerNorm
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import PowerNorm  # noqa: E402
 
 
 def load_matrix(path):
@@ -50,13 +52,15 @@ def clean(s):
 
 
 def split_class(name):
-    """'Tomato___Late_blight' -> ('Tomato', 'Tomato Late blight'). Falls back to first word as crop."""
+    """'Tomato___Late_blight' -> ('Tomato', 'Tomato Late blight')."""
     if "___" in name:
         crop, disease = name.split("___", 1)
     else:
         crop, disease = name.split(" ", 1)[0], name
         disease = disease.split(" ", 1)[-1] if " " in disease else disease
-    crop_c = re.sub(r"\s*\(.*?\)", "", clean(crop)).strip() or clean(crop)   # "Corn (maize)" -> "Corn"
+    crop_c = re.sub(r"\s*\(.*?\)", "", clean(crop)).strip() or clean(
+        crop
+    )  # "Corn (maize)" -> "Corn"
     dis_c = clean(disease)
     label = dis_c if dis_c.lower().startswith(crop_c.lower()) else f"{crop_c} {dis_c}"
     return crop_c, label
@@ -86,27 +90,62 @@ def compute_metrics(class_names, cm, crops):
         tot = int(sub.sum())
         ok = int(np.trace(cm[a:b, a:b]))
         inside = int(sub[:, a:b].sum())
-        per_crop[crop] = dict(images=tot, correct=ok, accuracy=ok / tot if tot else 0.0,
-                              cross_crop_errors=tot - inside,
-                              macro_f1=float(f1[a:b][has[a:b]].mean()) if has[a:b].any() else 0.0)
+        per_crop[crop] = dict(
+            images=tot,
+            correct=ok,
+            accuracy=ok / tot if tot else 0.0,
+            cross_crop_errors=tot - inside,
+            macro_f1=float(f1[a:b][has[a:b]].mean()) if has[a:b].any() else 0.0,
+        )
     total = int(cm.sum())
     return dict(
-        images=total, correct=int(tp.sum()), accuracy=float(tp.sum() / total),
-        macro_f1=float(f1[has].mean()), macro_precision=float(prec[has].mean()),
+        images=total,
+        correct=int(tp.sum()),
+        accuracy=float(tp.sum() / total),
+        macro_f1=float(f1[has].mean()),
+        macro_precision=float(prec[has].mean()),
         macro_recall=float(rec[has].mean()),
-        per_class={class_names[i]: dict(support=int(support[i]), precision=float(prec[i]),
-                                        recall=float(rec[i]), f1=float(f1[i])) for i in range(n)},
+        per_class={
+            class_names[i]: dict(
+                support=int(support[i]),
+                precision=float(prec[i]),
+                recall=float(rec[i]),
+                f1=float(f1[i]),
+            )
+            for i in range(n)
+        },
         per_crop=per_crop,
     )
 
 
-def draw(cm, labels, crops, out_path, figsize, annot_fs, tick_fs, crop_fs, label_fs, dpi, title, title_pad):
+def draw(
+    cm,
+    labels,
+    crops,
+    out_path,
+    figsize,
+    annot_fs,
+    tick_fs,
+    crop_fs,
+    label_fs,
+    dpi,
+    title,
+    title_pad,
+):
     n = len(labels)
     blocks = crop_blocks(crops)
     norm = PowerNorm(0.4, vmin=0, vmax=max(int(cm.max()), 1))
     fig, ax = plt.subplots(figsize=figsize)
-    mesh = ax.pcolormesh(np.arange(n + 1), np.arange(n + 1), cm, cmap="Blues", norm=norm,
-                         edgecolors="face", linewidth=0.3, rasterized=True)
+    mesh = ax.pcolormesh(
+        np.arange(n + 1),
+        np.arange(n + 1),
+        cm,
+        cmap="Blues",
+        norm=norm,
+        edgecolors="face",
+        linewidth=0.3,
+        rasterized=True,
+    )
     ax.set_xlim(0, n)
     ax.set_ylim(n, 0)
     ax.set_aspect("equal")
@@ -114,10 +153,18 @@ def draw(cm, labels, crops, out_path, figsize, annot_fs, tick_fs, crop_fs, label
         for j in range(n):
             v = int(cm[i, j])
             col = "#8a96a3" if v == 0 else ("white" if norm(v) > 0.62 else "#111111")
-            ax.text(j + .5, i + .5, str(v), ha="center", va="center", fontsize=annot_fs, color=col,
-                    fontweight="bold" if i == j else "normal")
-    ax.set_xticks(np.arange(n) + .5)
-    ax.set_yticks(np.arange(n) + .5)
+            ax.text(
+                j + 0.5,
+                i + 0.5,
+                str(v),
+                ha="center",
+                va="center",
+                fontsize=annot_fs,
+                color=col,
+                fontweight="bold" if i == j else "normal",
+            )
+    ax.set_xticks(np.arange(n) + 0.5)
+    ax.set_yticks(np.arange(n) + 0.5)
     ax.set_xticklabels(labels, rotation=90, fontsize=tick_fs)
     ax.set_yticklabels(labels, fontsize=tick_fs)
     ax.tick_params(length=0, pad=2)
@@ -131,13 +178,38 @@ def draw(cm, labels, crops, out_path, figsize, annot_fs, tick_fs, crop_fs, label
     x_left = ax.transAxes.inverted().transform((ax.get_window_extent(r).x0 - wmax - 14, 0))[0]
     ink = "#1b3a57"
     for name, a, b in blocks:
-        ax.annotate(name, xy=(x_left, (a + b) / 2), xycoords=("axes fraction", "data"), ha="right",
-                    va="center", fontsize=crop_fs, fontweight="bold", color=ink, annotation_clip=False)
-        ax.plot([x_left + .004] * 2, [a + .12, b - .12], transform=ax.get_yaxis_transform(),
-                color=ink, lw=1.4, clip_on=False)
-        ax.annotate(name, xy=((a + b) / 2, -0.35), xycoords="data", ha="center", va="bottom",
-                    rotation=90, fontsize=crop_fs, fontweight="bold", color=ink, annotation_clip=False)
-        ax.plot([a + .12, b - .12], [-0.15, -0.15], color=ink, lw=1.4, clip_on=False)
+        ax.annotate(
+            name,
+            xy=(x_left, (a + b) / 2),
+            xycoords=("axes fraction", "data"),
+            ha="right",
+            va="center",
+            fontsize=crop_fs,
+            fontweight="bold",
+            color=ink,
+            annotation_clip=False,
+        )
+        ax.plot(
+            [x_left + 0.004] * 2,
+            [a + 0.12, b - 0.12],
+            transform=ax.get_yaxis_transform(),
+            color=ink,
+            lw=1.4,
+            clip_on=False,
+        )
+        ax.annotate(
+            name,
+            xy=((a + b) / 2, -0.35),
+            xycoords="data",
+            ha="center",
+            va="bottom",
+            rotation=90,
+            fontsize=crop_fs,
+            fontweight="bold",
+            color=ink,
+            annotation_clip=False,
+        )
+        ax.plot([a + 0.12, b - 0.12], [-0.15, -0.15], color=ink, lw=1.4, clip_on=False)
     ax.yaxis.set_label_coords(x_left - (0.095 if figsize[0] > 10 else 0.13), 0.5)
     ax.set_ylabel("True label", fontsize=label_fs)
 
@@ -156,7 +228,9 @@ def draw(cm, labels, crops, out_path, figsize, annot_fs, tick_fs, crop_fs, label
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--csv", default="confusion_matrix.csv")
     ap.add_argument("--out", default="../docs/research_figures")
     ap.add_argument("--model_name", default="MobileViT-Small")
@@ -174,19 +248,53 @@ def main():
     (out / "evaluation_metrics.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
 
     n_crops = len(crop_blocks(crops))
-    title = (f"CropVision ({args.model_name}) – Confusion Matrix: {len(class_names)} Classes across "
-             f"{n_crops} Crops | {m['images']:,} Test Images | Accuracy {100 * m['accuracy']:.2f}% | "
-             f"Macro-F1 {m['macro_f1']:.4f}")
-    draw(cm, labels, crops, overall_out / "confusion_matrix_overall.png", (17, 16), 9.5, 11, 11, 15, 300, title, 120)
-    draw(cm, labels, crops, overall_out / "confusion_matrix_overall_paper.png", (7.16, 6.9), 3.4, 4.6, 4.8, 7, 600,
-         None, 0)
+    title = (
+        f"CropVision ({args.model_name}) – Confusion Matrix: {len(class_names)} Classes across "
+        f"{n_crops} Crops | {m['images']:,} Test Images | Accuracy {100 * m['accuracy']:.2f}% | "
+        f"Macro-F1 {m['macro_f1']:.4f}"
+    )
+    draw(
+        cm,
+        labels,
+        crops,
+        overall_out / "confusion_matrix_overall.png",
+        (17, 16),
+        9.5,
+        11,
+        11,
+        15,
+        300,
+        title,
+        120,
+    )
+    draw(
+        cm,
+        labels,
+        crops,
+        overall_out / "confusion_matrix_overall_paper.png",
+        (7.16, 6.9),
+        3.4,
+        4.6,
+        4.8,
+        7,
+        600,
+        None,
+        0,
+    )
 
-    print(f"Images {m['images']:,} | correct {m['correct']:,} | accuracy {100 * m['accuracy']:.2f}% | "
-          f"macro-F1 {m['macro_f1']:.4f}")
-    print("\n| Crop | Images | Accuracy (%) | Macro-F1 | Cross-crop errors |\n|---|---:|---:|---:|---:|")
+    print(
+        f"Images {m['images']:,} | correct {m['correct']:,} | "
+        f"accuracy {100 * m['accuracy']:.2f}% | macro-F1 {m['macro_f1']:.4f}"
+    )
+    print(
+        "\n| Crop | Images | Accuracy (%) | Macro-F1 | Cross-crop errors |\n"
+        "|---|---:|---:|---:|---:|"
+    )
     for crop, d in m["per_crop"].items():
-        print(f"| {crop} | {d['images']:,} | {100 * d['accuracy']:.2f} | {d['macro_f1']:.4f} | "
-              f"{d['cross_crop_errors']} |")
+        print(
+            f"| {crop} | {d['images']:,} | {100 * d['accuracy']:.2f} | {d['macro_f1']:.4f} | "
+            f"{d['cross_crop_errors']} |"
+        )
     print(f"\nWrote figures and evaluation_metrics.json to {out.resolve()}")
 
 

@@ -9,6 +9,7 @@ source-level leakage still needs source/plant/field IDs in a manifest.
 Example (from model/):
     python audit_dataset.py --train_dir ./dataset --test_dir ./official_test
 """
+
 from __future__ import annotations
 
 import argparse
@@ -16,7 +17,7 @@ import csv
 import hashlib
 import json
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
@@ -59,7 +60,9 @@ def difference_hash(path: Path) -> int:
         # Pillow 14 replaces getdata() with get_flattened_data(). Keep the
         # fallback so the script also works with the older Pillow in a number
         # of existing CropVision environments.
-        pixels = list(gray.get_flattened_data() if hasattr(gray, "get_flattened_data") else gray.getdata())
+        pixels = list(
+            gray.get_flattened_data() if hasattr(gray, "get_flattened_data") else gray.getdata()
+        )
     value = 0
     for row in range(8):
         start = row * 9
@@ -87,10 +90,15 @@ def scan(root: Path) -> list[ImageRecord]:
     records = []
     for path in image_files(root):
         try:
-            records.append(ImageRecord(
-                path=str(path), label=label_for(path, root), sha256=sha256(path),
-                dhash=difference_hash(path), exif_group=exif_group(path),
-            ))
+            records.append(
+                ImageRecord(
+                    path=str(path),
+                    label=label_for(path, root),
+                    sha256=sha256(path),
+                    dhash=difference_hash(path),
+                    exif_group=exif_group(path),
+                )
+            )
         except (OSError, ValueError) as error:
             print(f"Skipping unreadable image {path}: {error}")
     return records
@@ -154,8 +162,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train_dir", required=True)
     parser.add_argument("--test_dir", required=True)
-    parser.add_argument("--near_distance", type=int, default=4,
-                        help="maximum dHash Hamming distance (0-64; 4 is conservative)")
+    parser.add_argument(
+        "--near_distance",
+        type=int,
+        default=4,
+        help="maximum dHash Hamming distance (0-64; 4 is conservative)",
+    )
     parser.add_argument("--output_dir", default="dataset_audit")
     args = parser.parse_args()
     if not 0 <= args.near_distance <= 64:
@@ -177,11 +189,15 @@ def main() -> None:
     exact_rows = []
     for record in test:
         for matching in train_by_sha.get(record.sha256, []):
-            exact_rows.append({
-                "train_file": matching.path, "train_label": matching.label,
-                "test_file": record.path, "test_label": record.label,
-                "sha256": record.sha256,
-            })
+            exact_rows.append(
+                {
+                    "train_file": matching.path,
+                    "train_label": matching.label,
+                    "test_file": record.path,
+                    "test_label": record.label,
+                    "sha256": record.sha256,
+                }
+            )
 
     tree = HashTree()
     for record in train:
@@ -192,11 +208,15 @@ def main() -> None:
         for distance, matching in tree.query(record.dhash, args.near_distance):
             pair = (matching.path, record.path)
             if pair not in exact_pairs and matching.sha256 != record.sha256:
-                near_rows.append({
-                    "train_file": matching.path, "train_label": matching.label,
-                    "test_file": record.path, "test_label": record.label,
-                    "dhash_distance": distance,
-                })
+                near_rows.append(
+                    {
+                        "train_file": matching.path,
+                        "train_label": matching.label,
+                        "test_file": record.path,
+                        "test_label": record.label,
+                        "dhash_distance": distance,
+                    }
+                )
 
     train_groups = defaultdict(list)
     test_groups = defaultdict(list)
@@ -208,19 +228,24 @@ def main() -> None:
             test_groups[record.exif_group].append(record)
     exif_rows = []
     for group in sorted(train_groups.keys() & test_groups.keys()):
-        exif_rows.append({
-            "exif_group": group,
-            "train_images": len(train_groups[group]),
-            "test_images": len(test_groups[group]),
-            "train_labels": " | ".join(sorted({record.label for record in train_groups[group]})),
-            "test_labels": " | ".join(sorted({record.label for record in test_groups[group]})),
-        })
+        exif_rows.append(
+            {
+                "exif_group": group,
+                "train_images": len(train_groups[group]),
+                "test_images": len(test_groups[group]),
+                "train_labels": " | ".join(
+                    sorted({record.label for record in train_groups[group]})
+                ),
+                "test_labels": " | ".join(sorted({record.label for record in test_groups[group]})),
+            }
+        )
 
     write_rows(out / "exact_duplicates.csv", exact_rows)
     write_rows(out / "near_duplicates.csv", near_rows)
     write_rows(out / "cross_split_exif_groups.csv", exif_rows)
     summary = {
-        "train_images": len(train), "test_images": len(test),
+        "train_images": len(train),
+        "test_images": len(test),
         "exact_cross_split_pairs": len(exact_rows),
         "near_cross_split_pairs": len(near_rows),
         "near_distance": args.near_distance,
@@ -233,9 +258,21 @@ def main() -> None:
         ),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(json.dumps({key: summary[key] for key in (
-        "train_images", "test_images", "exact_cross_split_pairs", "near_cross_split_pairs",
-        "cross_split_exif_groups")}, indent=2))
+    print(
+        json.dumps(
+            {
+                key: summary[key]
+                for key in (
+                    "train_images",
+                    "test_images",
+                    "exact_cross_split_pairs",
+                    "near_cross_split_pairs",
+                    "cross_split_exif_groups",
+                )
+            },
+            indent=2,
+        )
+    )
     print(f"Saved audit evidence to {out.resolve()}")
 
 

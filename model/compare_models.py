@@ -7,7 +7,8 @@ For every model it reports what a research paper needs:
 It also writes per_class_recall.csv (one column per model).
 
 Usage (from the model folder):
-  python .\\compare_models.py --test_dir ".\\official_test" --checkpoints (Get-ChildItem .\\runs -Recurse -Filter *_cropvision_best.pt).FullName
+  python .\\compare_models.py --test_dir ".\\official_test" ^
+    --checkpoints (Get-ChildItem .\\runs -Recurse -Filter *_cropvision_best.pt).FullName
 
 Notes
   * Macro-F1 here = mean F1 over the classes that occur in the test folder (same as
@@ -15,11 +16,11 @@ Notes
   * CPU latency is measured on THIS computer. It is not phone latency: export the model
     (ONNX / TFLite) and time it on the phone for the paper.
 """
+
 import argparse
 import copy
 import csv
 import time
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -72,8 +73,13 @@ def main():
         model.load_state_dict(ck["model"])
         model = model.to(device).to(memory_format=torch.channels_last).eval()
 
-        tf = transforms.Compose([transforms.Resize((ck["img_size"], ck["img_size"])), transforms.ToTensor(),
-                                 transforms.Normalize(ck["mean"], ck["std"])])
+        tf = transforms.Compose(
+            [
+                transforms.Resize((ck["img_size"], ck["img_size"])),
+                transforms.ToTensor(),
+                transforms.Normalize(ck["mean"], ck["std"]),
+            ]
+        )
         ds = datasets.ImageFolder(args.test_dir, transform=tf, target_transform=Remap(table))
         loader = DataLoader(ds, batch_size=args.batch_size, num_workers=args.workers)
         probs, tg = predict(model, loader, device, use_amp, tta=args.tta)
@@ -113,7 +119,13 @@ def main():
         w = csv.writer(f)
         w.writerow(["class"] + list(recalls))
         for i, c in enumerate(class_names_ref):
-            w.writerow([c] + ["" if np.isnan(recalls[m][i]) else round(float(recalls[m][i]) * 100, 1) for m in recalls])
+            w.writerow(
+                [c]
+                + [
+                    "" if np.isnan(recalls[m][i]) else round(float(recalls[m][i]) * 100, 1)
+                    for m in recalls
+                ]
+            )
     print(f"\nSaved {args.out} and per_class_recall.csv")
 
 

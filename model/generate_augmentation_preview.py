@@ -29,8 +29,12 @@ def build_variants(image: Image.Image) -> list[tuple[str, Image.Image]]:
         ("Noise added", _add_noise(image)),
         ("Darker", ImageEnhance.Brightness(image).enhance(0.65)),
         ("Grayscale", ImageOps.grayscale(image).convert("RGB")),
-        ("Crop", TF.resized_crop(image, 20, 20, max(1, image.height - 40),
-                                 max(1, image.width - 40), image.size)),
+        (
+            "Crop",
+            TF.resized_crop(
+                image, 20, 20, max(1, image.height - 40), max(1, image.width - 40), image.size
+            ),
+        ),
     ]
 
 

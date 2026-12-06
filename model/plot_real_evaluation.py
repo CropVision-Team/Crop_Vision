@@ -1,15 +1,18 @@
 """
 Generate publication-quality figures directly from the REAL measured test predictions:
-Input: model/predictions.csv & model/confusion_matrix.csv (produced by evaluate_test.py on official_test)
+Input: model/predictions.csv & model/confusion_matrix.csv
+       (produced by evaluate_test.py on official_test)
 Output:
 - docs/research_figures/overall/overall_confusion_matrix.png
 - docs/research_figures/overall/confusion_matrix_overall.png
 - 14 Per-crop measured confusion matrices in docs/research_figures/confusion_matrices/
 """
-from pathlib import Path
+
 import csv
-import numpy as np
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
 import seaborn as sns
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -24,16 +27,18 @@ CM_FILE = ROOT_DIR / "confusion_matrix.csv"
 
 
 def plot_overall_confusion_matrix(class_names, cm_matrix, acc_pct, macro_f1):
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+    plt.style.use(
+        "seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default"
+    )
     fig, ax = plt.subplots(figsize=(24, 20), dpi=300)
 
     # Clean display labels
     clean_labels = [
         c.replace("___", " - ")
-         .replace("_", " ")
-         .replace("(including sour)", "")
-         .replace("(maize)", "")
-         .strip()
+        .replace("_", " ")
+        .replace("(including sour)", "")
+        .replace("(maize)", "")
+        .strip()
         for c in class_names
     ]
 
@@ -47,16 +52,18 @@ def plot_overall_confusion_matrix(class_names, cm_matrix, acc_pct, macro_f1):
         cbar_kws={"label": "Sample Count", "shrink": 0.8},
         linewidths=0.5,
         linecolor="#e0e0e0",
-        ax=ax
+        ax=ax,
     )
 
     ax.set_title(
-        f"MobileViT-Small Empirical Confusion Matrix on Held-Out Test Set (PlantVillage Benchmark)\n"
-        f"Measured Top-1 Accuracy: {acc_pct:.2f}% (9,408 / 10,709)  |  Measured Macro-F1: {macro_f1:.2f}%\n"
-        f"Dual-Head Edge Vision Backbone Evaluation across 38 Foliar Pathological Classes",
+        "MobileViT-Small Empirical Confusion Matrix on Held-Out Test Set "
+        "(PlantVillage Benchmark)\n"
+        f"Measured Top-1 Accuracy: {acc_pct:.2f}% (9,408 / 10,709)  |  "
+        f"Measured Macro-F1: {macro_f1:.2f}%\n"
+        "Dual-Head Edge Vision Backbone Evaluation across 38 Foliar Pathological Classes",
         fontsize=16,
         fontweight="bold",
-        pad=25
+        pad=25,
     )
     ax.set_xlabel("Predicted Class", fontsize=14, fontweight="bold", labelpad=15)
     ax.set_ylabel("True Ground-Truth Class", fontsize=14, fontweight="bold", labelpad=15)
@@ -91,11 +98,11 @@ def plot_per_crop_confusion_matrices(predictions):
         classes_in_crop = sorted(set(t for t, p in pairs))
         n_c = len(classes_in_crop)
         idx_map = {c: i for i, c in enumerate(classes_in_crop)}
-        
-        # Build n_c x n_c matrix for intra-crop and an extra column for 'Other Crop' if cross-crop occurred
+
+        # Build n_c x n_c matrix for intra-crop plus 'Other Crop' if cross-crop occurred
         has_cross = any(p not in idx_map for t, p in pairs)
         col_labels = list(classes_in_crop) + (["Other Crop"] if has_cross else [])
-        
+
         matrix = np.zeros((n_c, len(col_labels)), dtype=int)
         for t, p in pairs:
             r = idx_map[t]
@@ -119,7 +126,7 @@ def plot_per_crop_confusion_matrices(predictions):
             yticklabels=clean_rows,
             cbar_kws={"label": "Predictions"},
             linewidths=0.5,
-            ax=ax
+            ax=ax,
         )
         crop_title = crop.replace("_", " ")
         ax.set_title(
@@ -127,7 +134,7 @@ def plot_per_crop_confusion_matrices(predictions):
             f"Top-1 Accuracy: {crop_acc:.1f}% ({crop_ok} / {crop_tot})",
             fontsize=12,
             fontweight="bold",
-            pad=15
+            pad=15,
         )
         ax.set_xlabel("Predicted Diagnosis", fontsize=10, fontweight="bold")
         ax.set_ylabel("True Diagnosis", fontsize=10, fontweight="bold")
@@ -156,7 +163,7 @@ def main():
     # Load predictions
     with open(PRED_FILE, "r", encoding="utf-8") as f:
         p_reader = list(csv.reader(f))
-    predictions = p_reader[1:] # skip header
+    predictions = p_reader[1:]  # skip header
 
     total_correct = int(np.trace(matrix))
     total_samples = int(np.sum(matrix))
@@ -174,7 +181,7 @@ def main():
         f1s.append(f1)
     macro_f1 = 100.0 * np.mean(f1s)
 
-    print(f"Measured Metrics from Real Predictions:")
+    print("Measured Metrics from Real Predictions:")
     print(f"  Samples: {total_samples}")
     print(f"  Correct: {total_correct}")
     print(f"  Top-1 Accuracy: {acc_pct:.2f}%")

@@ -7,8 +7,9 @@ inference_server.py immediately for API / app testing before full training compl
 """
 
 import os
-import torch
+
 import timm
+import torch
 from torchvision import datasets
 
 
@@ -25,10 +26,7 @@ def init_checkpoint(data_dir="./dataset", output_dir="./checkpoints"):
     print(f"Initializing MobileViT-Small model for {len(class_names)} classes...")
     model = timm.create_model("mobilevit_s", pretrained=False, num_classes=len(class_names))
 
-    checkpoint = {
-        "model_state": model.state_dict(),
-        "class_names": class_names
-    }
+    checkpoint = {"model_state": model.state_dict(), "class_names": class_names}
 
     torch.save(checkpoint, checkpoint_path)
     print(f"Checkpoint successfully saved to {checkpoint_path}")

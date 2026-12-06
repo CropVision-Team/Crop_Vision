@@ -15,14 +15,15 @@ classification result + the farmer's expected crop, so it's exposed
 as a separate helper the app calls after inference.
 """
 
-import cv2
-import numpy as np
 from dataclasses import dataclass
 from typing import Optional
 
-MIN_RESOLUTION = 224          # px, shorter side
-BLUR_THRESHOLD = 100.0        # Laplacian variance; below this = too blurry
-MIN_BRIGHTNESS = 40           # 0-255 mean brightness
+import cv2
+import numpy as np
+
+MIN_RESOLUTION = 224  # px, shorter side
+BLUR_THRESHOLD = 100.0  # Laplacian variance; below this = too blurry
+MIN_BRIGHTNESS = 40  # 0-255 mean brightness
 MAX_BRIGHTNESS = 220
 MIN_PLANT_PIXEL_RATIO = 0.15  # at least 15% of the image should be plant-colored
 
@@ -119,8 +120,11 @@ def verify_image(image_path: str) -> dict:
     return VerificationResult(
         is_valid=True,
         rejection_reason=None,
-        quality_score={"blur_score": round(blur, 2), "brightness": round(brightness, 2),
-                        "resolution": (w, h)},
+        quality_score={
+            "blur_score": round(blur, 2),
+            "brightness": round(brightness, 2),
+            "resolution": (w, h),
+        },
         plant_pixel_ratio=round(ratio, 3),
     ).__dict__
 
@@ -135,15 +139,20 @@ def check_context_match(predicted_crop: str, expected_crop: Optional[str]) -> di
     match = predicted_crop.strip().lower() == expected_crop.strip().lower()
     return {
         "context_match": match,
-        "note": None if match else (
-            f"Predicted crop '{predicted_crop}' does not match expected "
-            f"crop '{expected_crop}' for this field/record."
+        "note": (
+            None
+            if match
+            else (
+                f"Predicted crop '{predicted_crop}' does not match expected "
+                f"crop '{expected_crop}' for this field/record."
+            )
         ),
     }
 
 
 if __name__ == "__main__":
     import sys
+
     if len(sys.argv) != 2:
         print("Usage: python image_verification.py <image_path>")
         sys.exit(1)

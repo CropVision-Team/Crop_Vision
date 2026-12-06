@@ -1,9 +1,11 @@
 """Step 38: Test valid/invalid images."""
-import sys
+
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from image_verification import verify_image
+from image_verification import verify_image  # noqa: E402
 
 
 def test_healthy_leaf_passes(healthy_leaf):
@@ -44,7 +46,10 @@ def test_overexposed_image_rejected(overexposed_leaf):
 def test_non_plant_image_rejected(non_plant_image):
     result = verify_image(non_plant_image)
     assert result["is_valid"] is False
-    assert "leaf" in result["rejection_reason"].lower() or "detected" in result["rejection_reason"].lower()
+    assert (
+        "leaf" in result["rejection_reason"].lower()
+        or "detected" in result["rejection_reason"].lower()
+    )
 
 
 def test_low_resolution_image_rejected(low_resolution_image):

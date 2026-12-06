@@ -1,4 +1,3 @@
-
 """Download and organize the official PlantVillage color dataset.
 
 Creates:
@@ -8,13 +7,12 @@ Creates:
 This bypasses the text-only Hugging Face auto-converted dataset view.
 """
 
+import re
+import shutil
+import sys
 from pathlib import Path, PurePosixPath
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-import shutil
-import re
-import sys
-
 
 BASE_URL = "https://huggingface.co/datasets/mohanty/PlantVillage/resolve/main"
 WORK_DIR = Path("./plantvillage_download")
@@ -59,8 +57,7 @@ def download_file(url: str, destination: Path) -> None:
                 if total:
                     percent = downloaded * 100 / total
                     print(
-                        f"\r  {downloaded / (1024**2):.1f} MB "
-                        f"({percent:.1f}%)",
+                        f"\r  {downloaded / (1024**2):.1f} MB " f"({percent:.1f}%)",
                         end="",
                         flush=True,
                     )
@@ -92,9 +89,7 @@ def safe_extract(zip_path: Path, destination: Path) -> None:
             target = (destination / member.filename).resolve()
 
             if target != root and root not in target.parents:
-                raise RuntimeError(
-                    f"Unsafe path found in archive: {member.filename}"
-                )
+                raise RuntimeError(f"Unsafe path found in archive: {member.filename}")
 
         print(f"Extracting {zip_path}...")
         archive.extractall(destination)
@@ -122,9 +117,7 @@ def locate_image(source_root: Path, relative_path: str) -> Path:
         if match.parent.name == expected_parent:
             return match
 
-    raise FileNotFoundError(
-        f"Image listed in split file was not found: {relative_path}"
-    )
+    raise FileNotFoundError(f"Image listed in split file was not found: {relative_path}")
 
 
 def export_split(
@@ -152,9 +145,7 @@ def export_split(
 
         # Expected format: raw/color/<class_name>/<filename>
         if len(parts) < 4 or parts[0] != "raw" or parts[1] != "color":
-            raise RuntimeError(
-                f"Unexpected split entry: {relative_path}"
-            )
+            raise RuntimeError(f"Unexpected split entry: {relative_path}")
 
         class_name = safe_name(parts[2])
         source_file = locate_image(source_root, relative_path)
@@ -202,12 +193,8 @@ def main() -> None:
         print("\nPreparing official test images...")
         test_count = export_split(TEST_LIST, SOURCE_DIR, TEST_DIR)
 
-        train_classes = {
-            p.name for p in TRAIN_DIR.iterdir() if p.is_dir()
-        }
-        test_classes = {
-            p.name for p in TEST_DIR.iterdir() if p.is_dir()
-        }
+        train_classes = {p.name for p in TRAIN_DIR.iterdir() if p.is_dir()}
+        test_classes = {p.name for p in TEST_DIR.iterdir() if p.is_dir()}
 
         print("\n========== DATASET SUMMARY ==========")
         print(f"Training images: {train_count}")
@@ -225,9 +212,7 @@ def main() -> None:
             )
 
         if len(train_classes) != 38 or train_classes != test_classes:
-            raise RuntimeError(
-                "The class folders are incomplete or inconsistent."
-            )
+            raise RuntimeError("The class folders are incomplete or inconsistent.")
 
         print("\nDataset export completed. Check train_mobilevit.py next.")
 

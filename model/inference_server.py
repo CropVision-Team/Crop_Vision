@@ -20,21 +20,20 @@ config needed, and it works identically whether phone and computer
 share a network or not.
 """
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-import torch
-import torch.nn.functional as F
-from torchvision import transforms
-from PIL import Image
 import io
 import os
+
+import torch
+import torch.nn.functional as F
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+from PIL import Image
+from torchvision import transforms
 
 try:
     import timm
 except ImportError as e:
-    raise SystemExit(
-        "timm is required: pip install timm --break-system-packages"
-    ) from e
+    raise SystemExit("timm is required: pip install timm --break-system-packages") from e
 
 app = Flask(__name__)
 # Needed for Flutter Web (Chrome) specifically: the browser treats
@@ -49,8 +48,8 @@ IMG_SIZE = 224
 MEAN = [0.485, 0.456, 0.406]
 STD = [0.229, 0.224, 0.225]
 
-# Use CROPVISION_CHECKPOINT to serve a new hierarchical checkpoint without
-# editing code, for example: $env:CROPVISION_CHECKPOINT='.\runs\mobilevit_hier\mobilevit_s_cropvision_best.pt'
+# Use CROPVISION_CHECKPOINT to serve a new hierarchical checkpoint without editing code,
+# e.g.: $env:CROPVISION_CHECKPOINT='.\runs\mobilevit_hier\mobilevit_s_cropvision_best.pt'
 CHECKPOINT_PATH = os.environ.get("CROPVISION_CHECKPOINT", "./checkpoints/mobilevit_best.pt")
 
 print(f"Loading checkpoint from {CHECKPOINT_PATH}...")
@@ -75,11 +74,13 @@ else:
 model.eval()
 print("Model ready.")
 
-transform = transforms.Compose([
-    transforms.Resize((IMG_SIZE, IMG_SIZE)),
-    transforms.ToTensor(),
-    transforms.Normalize(MEAN, STD),
-])
+transform = transforms.Compose(
+    [
+        transforms.Resize((IMG_SIZE, IMG_SIZE)),
+        transforms.ToTensor(),
+        transforms.Normalize(MEAN, STD),
+    ]
+)
 
 
 @app.route("/classify", methods=["POST"])
@@ -110,7 +111,7 @@ def classify():
     # meaning something upstream (checkpoint loading, preprocessing) is
     # broken, not that the images are genuinely unrecognizable.
     top5_probs, top5_idx = torch.topk(probs[0], k=min(5, len(class_names)))
-    print(f"\n--- Prediction for this request ---")
+    print("\n--- Prediction for this request ---")
     print(f"Uniform-guess baseline would be ~{100/len(class_names):.2f}%")
     for p, idx in zip(top5_probs, top5_idx):
         print(f"  {class_names[idx.item()]}: {p.item()*100:.2f}%")

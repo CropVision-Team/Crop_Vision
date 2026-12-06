@@ -178,6 +178,7 @@ def get_current_stage(crop_name: str, days_since_planting: int) -> dict:
 
 if __name__ == "__main__":
     import sys
+
     if len(sys.argv) != 3:
         print("Usage: python crop_growth_calendar.py <crop_name> <days_since_planting>")
         sys.exit(1)

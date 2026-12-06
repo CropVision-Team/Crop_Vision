@@ -4,18 +4,20 @@ Score a CropVision MobileViT-S checkpoint on a whole folder of class sub-folders
 
 Usage (from the model folder):
     python .\\evaluate_test.py
-    python .\\evaluate_test.py --split_dir ".\\official_test" --checkpoint ".\\checkpoints\\mobilevit_best.pt" --batch_size 32
+    python .\\evaluate_test.py --split_dir ".\\official_test" \\
+        --checkpoint ".\\checkpoints\\mobilevit_best.pt" --batch_size 32
 
 Writes misclassified.csv (file, true class, predicted class, confidence) so you can open the
 wrong images and see whether they are look-alikes or wrongly labelled.
 """
+
 import argparse
 import csv
 from collections import Counter
 from pathlib import Path
 
-import torch
 import timm
+import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
@@ -58,8 +60,11 @@ def main():
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--workers", type=int, default=0, help="0 is safest on Windows")
     ap.add_argument("--tta", action="store_true", help="average normal + mirrored prediction")
-    ap.add_argument("--known_crop", action="store_true",
-                    help="only allow classes of the true crop (= the farmer picked the crop in the app)")
+    ap.add_argument(
+        "--known_crop",
+        action="store_true",
+        help="only allow classes of the true crop (= the farmer picked the crop in the app)",
+    )
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -72,11 +77,18 @@ def main():
     crop_of = [c.split("___")[0] for c in class_names]
     crops = sorted(set(crop_of))
     cls_crop = torch.tensor([crops.index(c) for c in crop_of], device=device)
-    allowed = torch.tensor([[1.0 if crop_of[j] == c else 0.0 for j in range(len(class_names))] for c in crops],
-                           device=device)
+    allowed = torch.tensor(
+        [[1.0 if crop_of[j] == c else 0.0 for j in range(len(class_names))] for c in crops],
+        device=device,
+    )
 
-    tf = transforms.Compose([transforms.Resize((IMG_SIZE, IMG_SIZE)), transforms.ToTensor(),
-                             transforms.Normalize(MEAN, STD)])
+    tf = transforms.Compose(
+        [
+            transforms.Resize((IMG_SIZE, IMG_SIZE)),
+            transforms.ToTensor(),
+            transforms.Normalize(MEAN, STD),
+        ]
+    )
     ds = FolderDataset(args.split_dir, class_names, tf)
     loader = DataLoader(ds, batch_size=args.batch_size, num_workers=args.workers)
     print(f"Checkpoint: {Path(args.checkpoint).resolve()}")
@@ -99,11 +111,15 @@ def main():
             if args.known_crop:
                 p = p * allowed[cls_crop[y.to(device)]]
             conf, pred = p.max(1)
-            for yi, pi, ci, ii in zip(y.tolist(), pred.cpu().tolist(), conf.cpu().tolist(), idx.tolist()):
+            for yi, pi, ci, ii in zip(
+                y.tolist(), pred.cpu().tolist(), conf.cpu().tolist(), idx.tolist()
+            ):
                 per_total[yi] += 1
                 per_pred[pi] += 1
-                is_corr = (yi == pi)
-                all_predictions.append((str(ds.items[ii][0]), class_names[yi], class_names[pi], round(ci, 4), is_corr))
+                is_corr = yi == pi
+                all_predictions.append(
+                    (str(ds.items[ii][0]), class_names[yi], class_names[pi], round(ci, 4), is_corr)
+                )
                 if is_corr:
                     per_ok[yi] += 1
                     correct += 1
@@ -111,11 +127,17 @@ def main():
                     if crop_of[yi] != crop_of[pi]:
                         cross_crop += 1
                     confusions[(class_names[yi], class_names[pi])] += 1
-                    wrong.append((str(ds.items[ii][0]), class_names[yi], class_names[pi], round(ci, 4)))
+                    wrong.append(
+                        (str(ds.items[ii][0]), class_names[yi], class_names[pi], round(ci, 4))
+                    )
 
     total = len(ds)
-    print(f"\nCorrect: {correct}\nTOTAL: {total}\nTEST ACCURACY{' (+flip TTA)' if args.tta else ''}{' (crop given)' if args.known_crop else ''}: "
-          f"{100 * correct / total:.2f}%")
+    tta_tag = " (+flip TTA)" if args.tta else ""
+    crop_tag = " (crop given)" if args.known_crop else ""
+    print(
+        f"\nCorrect: {correct}\nTOTAL: {total}\n"
+        f"TEST ACCURACY{tta_tag}{crop_tag}: {100 * correct / total:.2f}%"
+    )
 
     f1s = []
     for i in range(n_cls):
@@ -126,10 +148,14 @@ def main():
     print(f"MACRO-F1: {100 * sum(f1s) / len(f1s):.2f}%")
 
     print("\nEVERY class, worst first   (!! = below 95%)")
-    rows = sorted((per_ok[i] / per_total[i], per_total[i] - per_ok[i], per_total[i], class_names[i])
-                  for i in range(n_cls) if per_total[i])
+    rows = sorted(
+        (per_ok[i] / per_total[i], per_total[i] - per_ok[i], per_total[i], class_names[i])
+        for i in range(n_cls)
+        if per_total[i]
+    )
     for acc, err, tot, name in rows:
-        print(f"  {'!!' if acc < 0.95 else '  '} {100 * acc:5.1f}%  ({err:>3} wrong of {tot:>5})  {name}")
+        mark = "!!" if acc < 0.95 else "  "
+        print(f"  {mark} {100 * acc:5.1f}%  ({err:>3} wrong of {tot:>5})  {name}")
     print(f"\nClasses below 95%: {sum(1 for r in rows if r[0] < 0.95)} of {len(rows)}")
 
     print("\nPer crop:")
@@ -170,7 +196,10 @@ def main():
         w.writerow(["true class (rows) / predicted class (columns)"] + class_names)
         for name, row in zip(class_names, cm):
             w.writerow([name] + row)
-    print("Saved confusion_matrix.csv (open it in Excel: rows = true class, columns = predicted class).")
+    print(
+        "Saved confusion_matrix.csv "
+        "(open it in Excel: rows = true class, columns = predicted class)."
+    )
 
 
 if __name__ == "__main__":

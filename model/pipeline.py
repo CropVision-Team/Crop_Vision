@@ -16,7 +16,7 @@ rest of this pipeline needs no changes - that's the point of building
 it this way now: the integration seam is already in the right place.
 """
 
-from image_verification import verify_image, check_context_match
+from image_verification import check_context_match, verify_image
 from severity_estimation import estimate_severity
 from treatment_recommendations import get_recommendation
 
@@ -113,8 +113,8 @@ def run_diagnosis(image_path: str, expected_crop: str | None = None) -> dict:
 
 
 if __name__ == "__main__":
-    import sys
     import json
+    import sys
 
     if len(sys.argv) < 2:
         print("Usage: python pipeline.py <image_path> [expected_crop]")

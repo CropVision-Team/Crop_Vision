@@ -4,9 +4,9 @@ The current ``1_download_dataset.py`` exports the dataset directly to
 ``./dataset``. This file is retained for older instructions.
 """
 
-import zipfile
 import os
 import shutil
+import zipfile
 
 if os.path.exists("./dataset"):
     print("./dataset already exists. No extraction is required.")

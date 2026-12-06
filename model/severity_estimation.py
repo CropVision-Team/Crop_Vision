@@ -22,18 +22,18 @@ Usage:
     print(result)  # {'severity_percent': 34.2, 'stage': 'G2', 'label': 'Moderate Infection'}
 """
 
-import cv2
-import numpy as np
 from dataclasses import dataclass
 
+import cv2
+import numpy as np
 
 # Default severity thresholds - tune these against a small hand-checked
 # validation set of ~50-100 images per crop before finalizing.
 DEFAULT_SEVERITY_THRESHOLDS = {
-    "G0": (0, 2),      # Healthy: <2% diseased area
-    "G1": (2, 15),     # Mild
-    "G2": (15, 40),    # Moderate
-    "G3": (40, 100),   # Critical
+    "G0": (0, 2),  # Healthy: <2% diseased area
+    "G1": (2, 15),  # Mild
+    "G2": (15, 40),  # Moderate
+    "G3": (40, 100),  # Critical
 }
 
 # Per-crop threshold overrides. Different crops/diseases can progress
@@ -57,6 +57,7 @@ def get_severity_thresholds(crop_name: str | None = None) -> dict:
     if crop_name and crop_name in CROP_SEVERITY_THRESHOLD_OVERRIDES:
         return CROP_SEVERITY_THRESHOLD_OVERRIDES[crop_name]
     return DEFAULT_SEVERITY_THRESHOLDS
+
 
 SEVERITY_LABELS = {
     "G0": "Healthy",
@@ -164,6 +165,7 @@ def estimate_severity(image_path: str, crop_name: str | None = None) -> dict:
 
 if __name__ == "__main__":
     import sys
+
     if len(sys.argv) != 2:
         print("Usage: python severity_estimation.py <image_path>")
         sys.exit(1)

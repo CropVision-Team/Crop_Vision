@@ -1,9 +1,11 @@
 """Step 40: Test G0-G3 severity."""
-import sys
+
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from severity_estimation import estimate_severity
+from severity_estimation import estimate_severity  # noqa: E402
 
 
 def test_healthy_leaf_is_g0(healthy_leaf):

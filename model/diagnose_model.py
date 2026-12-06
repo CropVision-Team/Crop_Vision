@@ -15,10 +15,11 @@ Ideally, pass a path to an image from inside your ./dataset folder
 """
 
 import sys
+
 import torch
 import torch.nn.functional as F
-from torchvision import transforms
 from PIL import Image
+from torchvision import transforms
 
 try:
     import timm
@@ -69,21 +70,27 @@ model.eval()
 
 print(f"\nLoading and preprocessing image: {image_path}")
 image = Image.open(image_path).convert("RGB")
-transform = transforms.Compose([
-    transforms.Resize((IMG_SIZE, IMG_SIZE)),
-    transforms.ToTensor(),
-    transforms.Normalize(MEAN, STD),
-])
+transform = transforms.Compose(
+    [
+        transforms.Resize((IMG_SIZE, IMG_SIZE)),
+        transforms.ToTensor(),
+        transforms.Normalize(MEAN, STD),
+    ]
+)
 input_tensor = transform(image).unsqueeze(0)
-print(f"Input tensor shape: {tuple(input_tensor.shape)}, "
-      f"min={input_tensor.min().item():.3f}, max={input_tensor.max().item():.3f}")
+print(
+    f"Input tensor shape: {tuple(input_tensor.shape)}, "
+    f"min={input_tensor.min().item():.3f}, max={input_tensor.max().item():.3f}"
+)
 
 with torch.no_grad():
     logits = model(input_tensor)
     print(f"\nRaw logits (first 10 of {logits.shape[1]}): {logits[0][:10].tolist()}")
-    print(f"Logits std deviation: {logits[0].std().item():.4f} "
-          f"(near 0 here would mean the model outputs nearly IDENTICAL "
-          f"scores for every class - a strong sign of untrained/broken weights)")
+    print(
+        f"Logits std deviation: {logits[0].std().item():.4f} "
+        f"(near 0 here would mean the model outputs nearly IDENTICAL "
+        f"scores for every class - a strong sign of untrained/broken weights)"
+    )
     probs = F.softmax(logits, dim=1)
 
 top5_probs, top5_idx = torch.topk(probs[0], k=5)

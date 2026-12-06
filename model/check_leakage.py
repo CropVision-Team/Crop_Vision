@@ -8,7 +8,8 @@ near-duplicate in the training data.
 
 Usage (from the model folder):
   python .\\check_leakage.py --train_dir ".\\dataset" --test_dir ".\\official_test"
-  python .\\check_leakage.py --train_dir ".\\dataset" --test_dir ".\\official_test" --misclassified .\\misclassified.csv
+  python .\\check_leakage.py --train_dir ".\\dataset" --test_dir ".\\official_test" ^
+    --misclassified .\\misclassified.csv
 
 With --misclassified (written by evaluate_test.py) it also prints the accuracy on test images that
 have NO near-duplicate in training - the honest estimate for new leaves. Run evaluate_test.py
@@ -18,6 +19,7 @@ Distance = number of differing bits out of 64. 0 = same picture, <= 6 = near-dup
 --threshold), > 10 = clearly different pictures. This is a heuristic: it finds copies, flips,
 rotations and small crops/re-compressions, not photos of the same leaf taken from another angle.
 """
+
 import argparse
 import csv
 import os
@@ -28,8 +30,16 @@ from PIL import Image
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
-ORIENTATIONS = [None, Image.ROTATE_90, Image.ROTATE_180, Image.ROTATE_270,
-                Image.FLIP_LEFT_RIGHT, Image.FLIP_TOP_BOTTOM, Image.TRANSPOSE, Image.TRANSVERSE]
+ORIENTATIONS = [
+    None,
+    Image.ROTATE_90,
+    Image.ROTATE_180,
+    Image.ROTATE_270,
+    Image.FLIP_LEFT_RIGHT,
+    Image.FLIP_TOP_BOTTOM,
+    Image.TRANSPOSE,
+    Image.TRANSVERSE,
+]
 
 
 def dhash(img):
@@ -55,14 +65,14 @@ def nearest(train_hashes, query_hashes, chunk=64):
     dist_out = np.empty(len(query_hashes), dtype=np.int32)
     idx_out = np.empty(len(query_hashes), dtype=np.int64)
     for s in range(0, len(query_hashes), chunk):
-        q = query_hashes[s:s + chunk]                                   # (K, 8, 8)
+        q = query_hashes[s : s + chunk]  # (K, 8, 8)
         best = None
-        for v in range(q.shape[1]):                                     # each orientation of the query
-            x = np.bitwise_xor(train_hashes[None, :, :], q[:, v, None, :])   # (K, N, 8)
-            d = POP[x].sum(2, dtype=np.int32)                           # (K, N)
+        for v in range(q.shape[1]):  # each orientation of the query
+            x = np.bitwise_xor(train_hashes[None, :, :], q[:, v, None, :])  # (K, N, 8)
+            d = POP[x].sum(2, dtype=np.int32)  # (K, N)
             best = d if best is None else np.minimum(best, d)
-        idx_out[s:s + chunk] = best.argmin(1)
-        dist_out[s:s + chunk] = best.min(1)
+        idx_out[s : s + chunk] = best.argmin(1)
+        dist_out[s : s + chunk] = best.min(1)
     return dist_out, idx_out
 
 
@@ -74,7 +84,7 @@ def load_hashes(items, variants, label):
                 im = im.convert("RGB")
                 hashes.append(hash_variants(im) if variants else dhash(im))
                 ok.append(i)
-        except Exception as exc:                                        # unreadable file: skip, but say so
+        except Exception as exc:  # unreadable file: skip, but say so
             print(f"  skipped {path}: {exc}")
         if (i + 1) % 5000 == 0:
             print(f"  {label}: {i + 1}/{len(items)}")
@@ -85,7 +95,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--train_dir", required=True)
     ap.add_argument("--test_dir", required=True)
-    ap.add_argument("--threshold", type=int, default=6, help="bits; <= this counts as a near-duplicate")
+    ap.add_argument(
+        "--threshold", type=int, default=6, help="bits; <= this counts as a near-duplicate"
+    )
     ap.add_argument("--misclassified", default=None, help="misclassified.csv from evaluate_test.py")
     ap.add_argument("--out", default="leakage_report.csv")
     args = ap.parse_args()
@@ -106,16 +118,25 @@ def main():
         rows.append((str(path), cls, int(dist[k]), str(npath), ncls))
     with open(args.out, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["test_file", "class", "min_distance_bits", "nearest_train_file", "nearest_train_class"])
+        w.writerow(
+            ["test_file", "class", "min_distance_bits", "nearest_train_file", "nearest_train_class"]
+        )
         w.writerows(rows)
 
     d = np.array([r[2] for r in rows])
     n = len(d)
     print(f"\nTest images compared: {n}")
     for t in (0, 2, 4, args.threshold, 10):
-        print(f"  with a training image within {t:>2} bits: {int((d <= t).sum()):>6}  ({100 * (d <= t).mean():5.1f}%)")
+        pct = 100 * (d <= t).mean()
+        print(
+            f"  with a training image within {t:>2} bits: {int((d <= t).sum()):>6}  ({pct:5.1f}%)"
+        )
     near = d <= args.threshold
-    print(f"\nNEAR-DUPLICATES (<= {args.threshold} bits): {int(near.sum())} of {n} test images ({100 * near.mean():.1f}%)")
+    near_pct = 100 * near.mean()
+    print(
+        f"\nNEAR-DUPLICATES (<= {args.threshold} bits): "
+        f"{int(near.sum())} of {n} test images ({near_pct:.1f}%)"
+    )
 
     per_class = {}
     for (_, cls, dd, _, _), nr in zip(rows, near):
@@ -132,12 +153,20 @@ def main():
             for r in csv.DictReader(f):
                 wrong.add(os.path.normcase(os.path.abspath(r["file"])))
         is_wrong = np.array([os.path.normcase(os.path.abspath(r[0])) in wrong for r in rows])
-        for name, mask in (("WITH a near-duplicate in training", near), ("WITHOUT a near-duplicate (new leaves)", ~near)):
+        for name, mask in (
+            ("WITH a near-duplicate in training", near),
+            ("WITHOUT a near-duplicate (new leaves)", ~near),
+        ):
             m = int(mask.sum())
             if m:
                 e = int(is_wrong[mask].sum())
-                print(f"accuracy on test images {name}: {100 * (m - e) / m:.2f}%  ({e} wrong of {m})")
-        print(f"mistakes matched to test files: {int(is_wrong.sum())} of {len(wrong)} in misclassified.csv")
+                print(
+                    f"accuracy on test images {name}: {100 * (m - e) / m:.2f}%  ({e} wrong of {m})"
+                )
+        print(
+            f"mistakes matched to test files: {int(is_wrong.sum())} "
+            f"of {len(wrong)} in misclassified.csv"
+        )
     print(f"\nSaved {args.out}")
 
 

@@ -1,4 +1,3 @@
-
 """
 CropVision - MobileViT Small Training Script
 
@@ -11,7 +10,6 @@ The official test set is kept separate and used only for final evaluation.
 """
 
 import argparse
-import os
 import random
 import time
 from collections import defaultdict
@@ -25,9 +23,7 @@ from torchvision import datasets, transforms
 try:
     import timm
 except ImportError as exc:
-    raise SystemExit(
-        "Missing timm. Install it with: python -m pip install timm"
-    ) from exc
+    raise SystemExit("Missing timm. Install it with: python -m pip install timm") from exc
 
 
 IMG_SIZE = 224
@@ -49,41 +45,37 @@ def build_transforms(training=False):
     """Create separate augmentation and evaluation pipelines."""
 
     if training:
-        return transforms.Compose([
-            transforms.RandomResizedCrop(
-                IMG_SIZE, scale=(0.8, 1.0), ratio=(0.9, 1.1)
-            ),
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomVerticalFlip(p=0.2),
-            transforms.RandomRotation(45),
-            transforms.RandomAffine(
-                degrees=0, translate=(0.08, 0.08)
-            ),
-            transforms.RandomPerspective(
-                distortion_scale=0.15, p=0.3
-            ),
-            transforms.ColorJitter(
-                brightness=0.25,
-                contrast=0.25,
-                saturation=0.2,
-                hue=0.02,
-            ),
-            transforms.RandomApply([
-                transforms.GaussianBlur(
-                    kernel_size=3, sigma=(0.1, 1.0)
-                )
-            ], p=0.2),
-            transforms.RandomGrayscale(p=0.1),
-            transforms.ToTensor(),
-            AddGaussianNoise(std=0.02),
-            transforms.Normalize(MEAN, STD),
-        ])
+        return transforms.Compose(
+            [
+                transforms.RandomResizedCrop(IMG_SIZE, scale=(0.8, 1.0), ratio=(0.9, 1.1)),
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomVerticalFlip(p=0.2),
+                transforms.RandomRotation(45),
+                transforms.RandomAffine(degrees=0, translate=(0.08, 0.08)),
+                transforms.RandomPerspective(distortion_scale=0.15, p=0.3),
+                transforms.ColorJitter(
+                    brightness=0.25,
+                    contrast=0.25,
+                    saturation=0.2,
+                    hue=0.02,
+                ),
+                transforms.RandomApply(
+                    [transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.0))], p=0.2
+                ),
+                transforms.RandomGrayscale(p=0.1),
+                transforms.ToTensor(),
+                AddGaussianNoise(std=0.02),
+                transforms.Normalize(MEAN, STD),
+            ]
+        )
 
-    return transforms.Compose([
-        transforms.Resize((IMG_SIZE, IMG_SIZE)),
-        transforms.ToTensor(),
-        transforms.Normalize(MEAN, STD),
-    ])
+    return transforms.Compose(
+        [
+            transforms.Resize((IMG_SIZE, IMG_SIZE)),
+            transforms.ToTensor(),
+            transforms.Normalize(MEAN, STD),
+        ]
+    )
 
 
 def split_train_val_indices(labels, val_fraction=0.15, seed=42):
@@ -105,9 +97,7 @@ def split_train_val_indices(labels, val_fraction=0.15, seed=42):
         rng.shuffle(class_indices)
 
         if len(class_indices) < 2:
-            raise ValueError(
-                "Every class needs at least two images for the split."
-            )
+            raise ValueError("Every class needs at least two images for the split.")
 
         val_size = max(1, round(len(class_indices) * val_fraction))
         val_size = min(val_size, len(class_indices) - 1)
@@ -166,9 +156,7 @@ def train(args):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
-    device = torch.device(
-        "cuda" if torch.cuda.is_available() else "cpu"
-    )
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     print("=" * 60)
     print("CropVision MobileViT Small Training")
@@ -182,14 +170,10 @@ def train(args):
     test_path = Path(args.test_dir)
 
     if not training_path.is_dir():
-        raise FileNotFoundError(
-            f"Training folder not found: {training_path.resolve()}"
-        )
+        raise FileNotFoundError(f"Training folder not found: {training_path.resolve()}")
 
     if not test_path.is_dir():
-        raise FileNotFoundError(
-            f"Official test folder not found: {test_path.resolve()}"
-        )
+        raise FileNotFoundError(f"Official test folder not found: {test_path.resolve()}")
 
     # Separate datasets ensure training augmentation does not affect
     # validation or official test images.
@@ -211,17 +195,14 @@ def train(args):
     class_names = train_full.classes
 
     if len(class_names) != 38:
-        raise RuntimeError(
-            f"Expected 38 classes, but found {len(class_names)}."
-        )
+        raise RuntimeError(f"Expected 38 classes, but found {len(class_names)}.")
 
     if validation_full.class_to_idx != train_full.class_to_idx:
         raise RuntimeError("Training and validation classes do not match.")
 
     if official_test.class_to_idx != train_full.class_to_idx:
         raise RuntimeError(
-            "Official test class names or class indices do not match "
-            "the training dataset."
+            "Official test class names or class indices do not match " "the training dataset."
         )
 
     print(f"Classes: {len(class_names)}")
@@ -323,9 +304,7 @@ def train(args):
                 sanity_after = model.state_dict().get(sanity_name)
 
                 if sanity_before is not None and sanity_after is not None:
-                    changed = not torch.equal(
-                        sanity_before, sanity_after
-                    )
+                    changed = not torch.equal(sanity_before, sanity_after)
                     print(f"Weight update sanity check: {changed}")
 
                     if not changed:
@@ -336,16 +315,13 @@ def train(args):
 
             if batch_index % args.log_every == 0:
                 print(
-                    f"  Batch {batch_index + 1}/{len(train_loader)} "
-                    f"| Loss: {loss.item():.4f}"
+                    f"  Batch {batch_index + 1}/{len(train_loader)} " f"| Loss: {loss.item():.4f}"
                 )
 
         scheduler.step()
 
         train_loss = running_loss / len(train_dataset)
-        val_accuracy, val_loss = evaluate(
-            model, val_loader, device, criterion
-        )
+        val_accuracy, val_loss = evaluate(model, val_loader, device, criterion)
 
         elapsed = time.time() - epoch_start
 
@@ -375,15 +351,10 @@ def train(args):
             print(f"Saved best checkpoint: {checkpoint_path.resolve()}")
 
     if not checkpoint_path.is_file():
-        raise RuntimeError(
-            "Training ended without creating a model checkpoint."
-        )
+        raise RuntimeError("Training ended without creating a model checkpoint.")
 
     print("\nTraining completed.")
-    print(
-        f"Best validation accuracy: "
-        f"{best_val_accuracy * 100:.2f}%"
-    )
+    print(f"Best validation accuracy: " f"{best_val_accuracy * 100:.2f}%")
 
     # Evaluate the best saved model on the untouched official test set.
     print("\nLoading best checkpoint for final official test evaluation...")
@@ -395,15 +366,11 @@ def train(args):
     )
 
     if checkpoint.get("class_names") != class_names:
-        raise RuntimeError(
-            "Saved checkpoint class order does not match the dataset."
-        )
+        raise RuntimeError("Saved checkpoint class order does not match the dataset.")
 
     model.load_state_dict(checkpoint["model_state"])
 
-    test_accuracy, _ = evaluate(
-        model, test_loader, device, criterion
-    )
+    test_accuracy, _ = evaluate(model, test_loader, device, criterion)
 
     print("\n" + "=" * 60)
     print(f"FINAL OFFICIAL TEST ACCURACY: {test_accuracy * 100:.2f}%")
@@ -413,9 +380,7 @@ def train(args):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Train MobileViT Small for CropVision."
-    )
+    parser = argparse.ArgumentParser(description="Train MobileViT Small for CropVision.")
 
     parser.add_argument(
         "--data_dir",
