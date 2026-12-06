@@ -1,0 +1,24 @@
+[tool.black]
+line-length = 100
+extend-exclude = '''
+/(
+    dataset
+  | dataset_audit
+  | official_test
+  | plantvillage_download
+  | checkpoints
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+skip = [
+  "__pycache__",
+  ".pytest_cache",
+  "checkpoints",
+  "dataset",
+  "dataset_audit",
+  "official_test",
+  "plantvillage_download",
+]
