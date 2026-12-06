@@ -73,7 +73,7 @@ flowchart LR
 ```
 
 <p align="center">
-  <img src="docs/research_figures/system_framework_flowchart.png" alt="CropVision System Architecture & Framework" width="100%" />
+  <img src="docs/research_figures/overall/system_framework_flowchart.png" alt="CropVision System Architecture & Framework" width="100%" />
 </p>
 
 ---
@@ -124,6 +124,9 @@ CropVision/
 │   ├── architecture/               #    System design & RFC documents
 │   ├── models/                     #    Model cards & evaluation protocol
 │   └── research_figures/           #    Publication-quality figures
+│       ├── overall/                #    Overall matrices, curves & flowchart
+│       ├── confusion_matrices/     #    14 per-crop confusion matrices
+│       └── learning_curves/        #    14 per-crop training & validation curves
 │
 ├── .github/                        # ⚙️ GitHub configuration
 │   ├── workflows/                  #    CI/CD pipelines

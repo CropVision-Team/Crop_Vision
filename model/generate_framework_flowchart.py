@@ -7,7 +7,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
-OUT_DIR = Path("../docs/research_figures")
+OUT_DIR = Path("../docs/research_figures/overall")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 

@@ -169,15 +169,16 @@ def main():
     m = compute_metrics(class_names, cm, crops)
 
     out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
+    overall_out = out / "overall"
+    overall_out.mkdir(parents=True, exist_ok=True)
     (out / "evaluation_metrics.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
 
     n_crops = len(crop_blocks(crops))
     title = (f"CropVision ({args.model_name}) – Confusion Matrix: {len(class_names)} Classes across "
              f"{n_crops} Crops | {m['images']:,} Test Images | Accuracy {100 * m['accuracy']:.2f}% | "
              f"Macro-F1 {m['macro_f1']:.4f}")
-    draw(cm, labels, crops, out / "confusion_matrix_overall.png", (17, 16), 9.5, 11, 11, 15, 300, title, 120)
-    draw(cm, labels, crops, out / "confusion_matrix_overall_paper.png", (7.16, 6.9), 3.4, 4.6, 4.8, 7, 600,
+    draw(cm, labels, crops, overall_out / "confusion_matrix_overall.png", (17, 16), 9.5, 11, 11, 15, 300, title, 120)
+    draw(cm, labels, crops, overall_out / "confusion_matrix_overall_paper.png", (7.16, 6.9), 3.4, 4.6, 4.8, 7, 600,
          None, 0)
 
     print(f"Images {m['images']:,} | correct {m['correct']:,} | accuracy {100 * m['accuracy']:.2f}% | "

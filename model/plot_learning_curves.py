@@ -48,9 +48,10 @@ def main():
         a.grid(alpha=.25); a.legend(frameon=False)
     fig.suptitle(f"{args.model_name}: training behaviour over {len(ep)} epochs", fontweight="bold")
     fig.tight_layout()
-    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / "learning_curves_overall.png", dpi=300, bbox_inches="tight", facecolor="white")
-    print(f"Wrote {(out / 'learning_curves_overall.png').resolve()}")
+    out = Path(args.out) / "overall"
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / "overall_learning_curves.png", dpi=300, bbox_inches="tight", facecolor="white")
+    print(f"Wrote {(out / 'overall_learning_curves.png').resolve()}")
 
 
 if __name__ == "__main__":

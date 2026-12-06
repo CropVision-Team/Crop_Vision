@@ -2,9 +2,9 @@
 Generate publication-quality figures directly from the REAL measured test predictions:
 Input: model/predictions.csv & model/confusion_matrix.csv (produced by evaluate_test.py on official_test)
 Output:
-- docs/research_figures/overall_confusion_matrix.png
-- docs/research_figures/confusion_matrix_overall.png
-- 14 Per-crop measured confusion matrices
+- docs/research_figures/overall/overall_confusion_matrix.png
+- docs/research_figures/overall/confusion_matrix_overall.png
+- 14 Per-crop measured confusion matrices in docs/research_figures/confusion_matrices/
 """
 from pathlib import Path
 import csv
@@ -14,7 +14,10 @@ import seaborn as sns
 
 ROOT_DIR = Path(__file__).resolve().parent
 DOCS_FIG = ROOT_DIR.parent / "docs" / "research_figures"
-DOCS_FIG.mkdir(parents=True, exist_ok=True)
+OVERALL_FIG = DOCS_FIG / "overall"
+CROP_CM_FIG = DOCS_FIG / "confusion_matrices"
+OVERALL_FIG.mkdir(parents=True, exist_ok=True)
+CROP_CM_FIG.mkdir(parents=True, exist_ok=True)
 
 PRED_FILE = ROOT_DIR / "predictions.csv"
 CM_FILE = ROOT_DIR / "confusion_matrix.csv"
@@ -61,8 +64,8 @@ def plot_overall_confusion_matrix(class_names, cm_matrix, acc_pct, macro_f1):
     plt.yticks(rotation=0, fontsize=9)
 
     plt.tight_layout()
-    out1 = DOCS_FIG / "overall_confusion_matrix.png"
-    out2 = DOCS_FIG / "confusion_matrix_overall.png"
+    out1 = OVERALL_FIG / "overall_confusion_matrix.png"
+    out2 = OVERALL_FIG / "confusion_matrix_overall.png"
     fig.savefig(out1, dpi=300, bbox_inches="tight")
     fig.savefig(out2, dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -133,7 +136,7 @@ def plot_per_crop_confusion_matrices(predictions):
         plt.tight_layout()
 
         slug = slug_map.get(crop, crop.lower())
-        out_path = DOCS_FIG / f"confusion_matrix_{slug}.png"
+        out_path = CROP_CM_FIG / f"confusion_matrix_{slug}.png"
         fig.savefig(out_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
         print(f"Saved real confusion matrix for {crop} ({crop_acc:.1f}%) to {out_path.name}")
