@@ -1,11 +1,14 @@
 """Step 41: Test treatment recommendations."""
-import sys
+
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest
-from treatment_recommendations import get_recommendation, TREATMENT_MAP
-from supported_crops import all_class_names
+import pytest  # noqa: E402
+
+from supported_crops import all_class_names  # noqa: E402
+from treatment_recommendations import TREATMENT_MAP, get_recommendation  # noqa: E402
 
 
 def test_known_disease_severity_combo_returns_specific_advice():
@@ -15,7 +18,7 @@ def test_known_disease_severity_combo_returns_specific_advice():
 
 
 def test_unknown_class_falls_back_gracefully():
-    result = get_recommendation("Strawberry___Leaf_scorch", "G1")
+    result = get_recommendation("Unknown_Crop___Unknown_Disease", "G1")
     assert result["matched"] is False
     assert "recommendation" in result
     assert "prevention" in result
@@ -49,7 +52,9 @@ def test_healthy_g0_is_consistent():
 @pytest.mark.parametrize("disease_class", list(TREATMENT_MAP.keys()))
 def test_every_filled_in_disease_has_no_empty_strings(disease_class):
     for stage, entry in TREATMENT_MAP[disease_class].items():
-        assert entry["recommendation"].strip() != "", f"{disease_class}/{stage} has empty recommendation"
+        assert (
+            entry["recommendation"].strip() != ""
+        ), f"{disease_class}/{stage} has empty recommendation"
         assert entry["prevention"].strip() != "", f"{disease_class}/{stage} has empty prevention"
 
 
