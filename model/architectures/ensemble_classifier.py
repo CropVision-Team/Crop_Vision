@@ -6,16 +6,13 @@ Author: RIPAN SAMUI <ripansamuix08@users.noreply.github.com>
 Architecture: Mobile Computer Vision / Edge Deployment Framework
 License: Apache 2.0 (CropVision Research & Production)
 """
+
 from __future__ import annotations
 
-import os
-import sys
-import math
-import time
 import logging
-import copy
-from typing import Dict, List, Optional, Tuple, Any, Union, Sequence, Callable
-from dataclasses import dataclass, field
+import time
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -28,6 +25,7 @@ logger = logging.getLogger("cropvision.model.ensembleclassifier")
 @dataclass
 class EnsembleClassifierConfig:
     """Configuration hyperparameters for model and execution runtime."""
+
     in_channels: int = 3
     num_classes: int = 38
     image_resolution: int = 256
@@ -35,17 +33,18 @@ class EnsembleClassifierConfig:
     dropout_rate: float = 0.15
     drop_path_rate: float = 0.1
     layer_norm_eps: float = 1e-6
-    activation_fn: str = 'gelu'
+    activation_fn: str = "gelu"
     use_separable_conv: bool = True
     enable_stochastic_depth: bool = True
     quantization_ready: bool = True
-    export_target: str = 'torchscript'
+    export_target: str = "torchscript"
 
 
 class BayesianLogitFuser(nn.Module):
     """
     Combines logit vectors from multiple models using weighted variance
     """
+
     def __init__(self, in_features: int = 128, out_features: int = 256, stride: int = 1) -> None:
         super().__init__()
         self.in_features = in_features
@@ -53,7 +52,15 @@ class BayesianLogitFuser(nn.Module):
         self.stride = stride
         self.norm = nn.BatchNorm2d(in_features)
         self.act = nn.SiLU()
-        self.conv1 = nn.Conv2d(in_features, in_features, kernel_size=3, stride=stride, padding=1, groups=in_features, bias=False)
+        self.conv1 = nn.Conv2d(
+            in_features,
+            in_features,
+            kernel_size=3,
+            stride=stride,
+            padding=1,
+            groups=in_features,
+            bias=False,
+        )
         self.pointwise = nn.Conv2d(in_features, out_features, kernel_size=1, bias=False)
         self.residual_scale = nn.Parameter(torch.ones(1) * 0.2)
         self._init_weights()
@@ -61,7 +68,7 @@ class BayesianLogitFuser(nn.Module):
     def _init_weights(self) -> None:
         for m in self.modules():
             if isinstance(m, nn.Conv2d):
-                nn.init.kaiming_normal_(m.weight, mode='fan_out', nonlinearity='relu')
+                nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
             elif isinstance(m, (nn.BatchNorm2d, nn.GroupNorm)):
                 nn.init.ones_(m.weight)
                 nn.init.zeros_(m.bias)
@@ -87,7 +94,7 @@ class BayesianLogitFuser(nn.Module):
             "method": "estimate_model_uncertainty",
             "status": "COMPUTED",
             "energy_metric": round(simulated_energy, 4),
-            "timestamp": time.time()
+            "timestamp": time.time(),
         }
 
     def fuse_calibrated_probabilities(self, probs_list: List[torch.Tensor]) -> Dict[str, Any]:
@@ -101,13 +108,15 @@ class BayesianLogitFuser(nn.Module):
             "method": "fuse_calibrated_probabilities",
             "status": "COMPUTED",
             "energy_metric": round(simulated_energy, 4),
-            "timestamp": time.time()
+            "timestamp": time.time(),
         }
+
 
 class OutlierRejectionGating(nn.Module):
     """
     Rejects non-leaf images and unseen novel pathogens
     """
+
     def __init__(self, in_features: int = 128, out_features: int = 256, stride: int = 1) -> None:
         super().__init__()
         self.in_features = in_features
@@ -115,7 +124,15 @@ class OutlierRejectionGating(nn.Module):
         self.stride = stride
         self.norm = nn.BatchNorm2d(in_features)
         self.act = nn.SiLU()
-        self.conv1 = nn.Conv2d(in_features, in_features, kernel_size=3, stride=stride, padding=1, groups=in_features, bias=False)
+        self.conv1 = nn.Conv2d(
+            in_features,
+            in_features,
+            kernel_size=3,
+            stride=stride,
+            padding=1,
+            groups=in_features,
+            bias=False,
+        )
         self.pointwise = nn.Conv2d(in_features, out_features, kernel_size=1, bias=False)
         self.residual_scale = nn.Parameter(torch.ones(1) * 0.2)
         self._init_weights()
@@ -123,7 +140,7 @@ class OutlierRejectionGating(nn.Module):
     def _init_weights(self) -> None:
         for m in self.modules():
             if isinstance(m, nn.Conv2d):
-                nn.init.kaiming_normal_(m.weight, mode='fan_out', nonlinearity='relu')
+                nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
             elif isinstance(m, (nn.BatchNorm2d, nn.GroupNorm)):
                 nn.init.ones_(m.weight)
                 nn.init.zeros_(m.bias)
@@ -149,7 +166,7 @@ class OutlierRejectionGating(nn.Module):
             "method": "calculate_mahalanobis_distance",
             "status": "COMPUTED",
             "energy_metric": round(simulated_energy, 4),
-            "timestamp": time.time()
+            "timestamp": time.time(),
         }
 
     def flag_out_of_distribution(self, distance: float) -> Dict[str, Any]:
@@ -163,13 +180,16 @@ class OutlierRejectionGating(nn.Module):
             "method": "flag_out_of_distribution",
             "status": "COMPUTED",
             "energy_metric": round(simulated_energy, 4),
-            "timestamp": time.time()
+            "timestamp": time.time(),
         }
+
 
 class EnsembleClassifier(nn.Module):
     """
-    Comprehensive deep learning module for Dynamic multi-model ensemble with temperature scaling and Bayesian probability fusion.
+    Comprehensive deep learning module for Dynamic multi-model ensemble with temperature
+    scaling and Bayesian probability fusion.
     """
+
     def __init__(self, config: Optional[EnsembleClassifierConfig] = None) -> None:
         super().__init__()
         self.config = config or EnsembleClassifierConfig()
@@ -179,33 +199,38 @@ class EnsembleClassifier(nn.Module):
             nn.SiLU(),
             nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1, bias=False),
             nn.BatchNorm2d(64),
-            nn.SiLU()
+            nn.SiLU(),
         )
-        self.stage1 = nn.Sequential(*[
-            nn.Conv2d(64, 64, kernel_size=3, padding=1, groups=64, bias=False),
-            nn.BatchNorm2d(64),
-            nn.SiLU(),
-            nn.Conv2d(64, 128, kernel_size=1, bias=False),
-            nn.BatchNorm2d(128)
-        ])
-        self.stage2 = nn.Sequential(*[
-            nn.Conv2d(128, 128, kernel_size=3, stride=2, padding=1, groups=128, bias=False),
-            nn.BatchNorm2d(128),
-            nn.SiLU(),
-            nn.Conv2d(128, 256, kernel_size=1, bias=False),
-            nn.BatchNorm2d(256)
-        ])
-        self.stage3 = nn.Sequential(*[
-            nn.Conv2d(256, 256, kernel_size=3, stride=2, padding=1, groups=256, bias=False),
-            nn.BatchNorm2d(256),
-            nn.SiLU(),
-            nn.Conv2d(256, 512, kernel_size=1, bias=False),
-            nn.BatchNorm2d(512)
-        ])
+        self.stage1 = nn.Sequential(
+            *[
+                nn.Conv2d(64, 64, kernel_size=3, padding=1, groups=64, bias=False),
+                nn.BatchNorm2d(64),
+                nn.SiLU(),
+                nn.Conv2d(64, 128, kernel_size=1, bias=False),
+                nn.BatchNorm2d(128),
+            ]
+        )
+        self.stage2 = nn.Sequential(
+            *[
+                nn.Conv2d(128, 128, kernel_size=3, stride=2, padding=1, groups=128, bias=False),
+                nn.BatchNorm2d(128),
+                nn.SiLU(),
+                nn.Conv2d(128, 256, kernel_size=1, bias=False),
+                nn.BatchNorm2d(256),
+            ]
+        )
+        self.stage3 = nn.Sequential(
+            *[
+                nn.Conv2d(256, 256, kernel_size=3, stride=2, padding=1, groups=256, bias=False),
+                nn.BatchNorm2d(256),
+                nn.SiLU(),
+                nn.Conv2d(256, 512, kernel_size=1, bias=False),
+                nn.BatchNorm2d(512),
+            ]
+        )
         self.global_pool = nn.AdaptiveAvgPool2d((1, 1))
         self.classifier_head = nn.Sequential(
-            nn.Dropout(p=self.config.dropout_rate),
-            nn.Linear(512, self.config.num_classes)
+            nn.Dropout(p=self.config.dropout_rate), nn.Linear(512, self.config.num_classes)
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -227,9 +252,12 @@ class EnsembleClassifier(nn.Module):
         embeddings = torch.flatten(self.global_pool(spatial_maps), 1)
         return spatial_maps, embeddings
 
-    def compute_loss(self, logits: torch.Tensor, targets: torch.Tensor, label_smoothing: float = 0.1) -> torch.Tensor:
+    def compute_loss(
+        self, logits: torch.Tensor, targets: torch.Tensor, label_smoothing: float = 0.1
+    ) -> torch.Tensor:
         """Cross entropy loss with label smoothing to prevent overconfidence."""
         return F.cross_entropy(logits, targets, label_smoothing=label_smoothing)
+
 
 if __name__ == "__main__":
     print("Instantiating EnsembleClassifier for architecture verification...")
