@@ -58,15 +58,7 @@ ehthumbs.db
 # CropVision model artifacts and generated data
 model/__pycache__/
 model/tests/__pycache__/
-model/checkpoints/
-model/dataset/
 model/plantvillage_extracted/
 model/plantvillage_files/
 model/plantvillage_download/
-model/official_test/
-model/*.pt
-model/*.pth
-model/*.onnx
-model/*.tflite
-model/*.h5
 

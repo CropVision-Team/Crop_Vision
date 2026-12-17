@@ -1,0 +1,10 @@
+model,accuracy_%,macro_f1_%,worst_class_recall_%,worst_class,classes_below_95%,params_M,fp32_weights_MB,cpu_ms_per_image
+convnext_atto,99.56,99.38,93.5,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,1,3.39,13.6,39.7
+deit_tiny_patch16_224,99.4,99.16,92.5,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,2,5.53,22.1,46.5
+deit_tiny_patch16_224,99.51,99.24,92.5,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,2,5.53,22.1,36.8
+densenet121,98.71,98.54,87.4,Tomato___Early_blight,2,7.01,28.0,119.1
+efficientnet_b0,98.24,97.83,80.9,Tomato___Early_blight,5,4.07,16.3,21.2
+mobilevitv2_100,99.61,99.48,92.5,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,1,4.42,17.7,36.0
+mobilevit_s,99.74,99.64,96.8,Corn_(maize)___Northern_Leaf_Blight,0,4.97,19.9,31.7
+mobilevit_s,99.75,99.62,96.3,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,0,4.97,19.9,29.5
+xcit_nano_12_p16_224,99.6,99.45,96.3,Raspberry___healthy,0,2.93,11.7,20.0
