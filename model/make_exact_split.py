@@ -1,8 +1,8 @@
-from pathlib import Path
-from collections import defaultdict
 import math
 import random
 import shutil
+from collections import defaultdict
+from pathlib import Path
 
 ROOT = Path(__file__).parent
 SOURCES = [ROOT / "dataset", ROOT / "official_test"]
@@ -64,13 +64,11 @@ for class_name, files in images_by_class.items():
         shutil.copy2(source_file, destination)
 
 dev_count = sum(
-    1 for file in DEV_OUT.rglob("*")
-    if file.is_file() and file.suffix.lower() in EXTENSIONS
+    1 for file in DEV_OUT.rglob("*") if file.is_file() and file.suffix.lower() in EXTENSIONS
 )
 
 test_count = sum(
-    1 for file in TEST_OUT.rglob("*")
-    if file.is_file() and file.suffix.lower() in EXTENSIONS
+    1 for file in TEST_OUT.rglob("*") if file.is_file() and file.suffix.lower() in EXTENSIONS
 )
 
 print("\nExact split created successfully")

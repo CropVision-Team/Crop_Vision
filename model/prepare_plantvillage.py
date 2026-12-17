@@ -1,7 +1,8 @@
-﻿from pathlib import Path, PurePosixPath
-from huggingface_hub import hf_hub_download
+﻿import shutil
 import zipfile
-import shutil
+from pathlib import Path, PurePosixPath
+
+from huggingface_hub import hf_hub_download
 
 ROOT = Path.cwd()
 TRAIN_DIR = ROOT / "dataset"
@@ -14,17 +15,12 @@ if TEST_DIR.exists() and any(TEST_DIR.iterdir()):
     raise SystemExit("official_test is not empty. Stopping to protect existing files.")
 
 print("Downloading PlantVillage image archive (about 2.18 GB)...")
-archive = hf_hub_download(
-    repo_id=REPO, filename="data.zip", repo_type="dataset"
-)
+archive = hf_hub_download(repo_id=REPO, filename="data.zip", repo_type="dataset")
 
 print("Downloading official train and test lists...")
-train_file = hf_hub_download(
-    repo_id=REPO, filename="splits/color_train.txt", repo_type="dataset"
-)
-test_file = hf_hub_download(
-    repo_id=REPO, filename="splits/color_test.txt", repo_type="dataset"
-)
+train_file = hf_hub_download(repo_id=REPO, filename="splits/color_train.txt", repo_type="dataset")
+test_file = hf_hub_download(repo_id=REPO, filename="splits/color_test.txt", repo_type="dataset")
+
 
 def read_manifest(path):
     return [
@@ -33,31 +29,27 @@ def read_manifest(path):
         if line.strip()
     ]
 
+
 train_paths = read_manifest(train_file)
 test_paths = read_manifest(test_file)
 
 with zipfile.ZipFile(archive, "r") as zf:
     members = zf.namelist()
     normalized = {
-        name.replace("\\", "/").lstrip("./"): name
-        for name in members
-        if not name.endswith("/")
+        name.replace("\\", "/").lstrip("./"): name for name in members if not name.endswith("/")
     }
 
     first = train_paths[0]
     if first in normalized:
         prefix = ""
     else:
-        match = next(
-            (name for name in normalized if name.endswith("/" + first)),
-            None
-        )
+        match = next((name for name in normalized if name.endswith("/" + first)), None)
         if match is None:
             raise RuntimeError(
                 "Could not match manifest paths to the ZIP. "
                 "No images were organized; please send this error."
             )
-        prefix = match[:-len(first)]
+        prefix = match[: -len(first)]
 
     def organize(paths, destination, split_name):
         count = 0

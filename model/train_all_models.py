@@ -21,6 +21,7 @@ that was interrupted (uses its *_last.pt).
 
 Needs a GPU. On Kaggle / Colab free T4 expect roughly 1-2 h per model for 30 epochs.
 """
+
 import argparse
 import subprocess
 import sys
@@ -41,6 +42,7 @@ BACKBONES = {
 
 def check_names(names):
     import timm
+
     bad = [n for n in names if not timm.is_model(n)]
     if bad:
         sys.exit(f"Unknown timm model names (try `timm.list_models('*{bad[0][:6]}*')`): {bad}")
@@ -56,7 +58,9 @@ def main():
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--seeds", type=int, nargs="+", default=[42])
-    ap.add_argument("--only", nargs="+", default=None, help="timm names to run, e.g. efficientnet_b0")
+    ap.add_argument(
+        "--only", nargs="+", default=None, help="timm names to run, e.g. efficientnet_b0"
+    )
     ap.add_argument("--dry_run", action="store_true")
     ap.add_argument("--skip_compare", action="store_true")
     args = ap.parse_args()
@@ -78,11 +82,26 @@ def main():
                 print(f"[skip] {paper_name} seed {seed}: already finished")
                 best_ckpts.append(str(best))
                 continue
-            cmd = [sys.executable, str(here / "train_cropvision.py"),
-                   "--data_dir", args.data_dir, "--test_dir", args.test_dir,
-                   "--backbone", timm_name, "--epochs", str(args.epochs),
-                   "--batch_size", str(args.batch_size), "--workers", str(args.workers),
-                   "--seed", str(seed), "--output_dir", str(out)]
+            cmd = [
+                sys.executable,
+                str(here / "train_cropvision.py"),
+                "--data_dir",
+                args.data_dir,
+                "--test_dir",
+                args.test_dir,
+                "--backbone",
+                timm_name,
+                "--epochs",
+                str(args.epochs),
+                "--batch_size",
+                str(args.batch_size),
+                "--workers",
+                str(args.workers),
+                "--seed",
+                str(seed),
+                "--output_dir",
+                str(out),
+            ]
             if args.outlier_dir:
                 cmd += ["--outlier_dir", args.outlier_dir]
             if last.exists():
@@ -94,7 +113,10 @@ def main():
             out.mkdir(parents=True, exist_ok=True)
             rc = subprocess.run(cmd).returncode
             if rc != 0:
-                print(f"!! {paper_name} failed (exit {rc}). Fix and re-run; finished models are skipped.")
+                print(
+                    f"!! {paper_name} failed (exit {rc}). "
+                    "Fix and re-run; finished models are skipped."
+                )
                 continue
             done.write_text("ok")
             best_ckpts.append(str(best))
@@ -103,8 +125,16 @@ def main():
         return
     # compare_models.py needs one checkpoint list with identical class order; train_cropvision
     # always uses ImageFolder order, so this holds.
-    cmd = [sys.executable, str(here / "compare_models.py"), "--test_dir", args.test_dir,
-           "--out", str(Path(args.runs_dir) / "model_comparison.csv"), "--checkpoints", *best_ckpts]
+    cmd = [
+        sys.executable,
+        str(here / "compare_models.py"),
+        "--test_dir",
+        args.test_dir,
+        "--out",
+        str(Path(args.runs_dir) / "model_comparison.csv"),
+        "--checkpoints",
+        *best_ckpts,
+    ]
     print("\n=== comparison ===\n" + " ".join(cmd))
     subprocess.run(cmd)
 

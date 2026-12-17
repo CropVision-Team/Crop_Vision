@@ -3,10 +3,17 @@ line-length = 100
 extend-exclude = '''
 /(
     dataset
+  | dataset_80
   | dataset_audit
   | official_test
+  | official_test_20
   | plantvillage_download
   | checkpoints
+  | checkpoints_30
+  | checkpoints_gpu
+  | checkpoints_gpu_40
+  | checkpoints_v2
+  | runs
 )/
 '''
 
@@ -17,8 +24,15 @@ skip = [
   "__pycache__",
   ".pytest_cache",
   "checkpoints",
+  "checkpoints_30",
+  "checkpoints_gpu",
+  "checkpoints_gpu_40",
+  "checkpoints_v2",
   "dataset",
+  "dataset_80",
   "dataset_audit",
   "official_test",
+  "official_test_20",
   "plantvillage_download",
+  "runs",
 ]

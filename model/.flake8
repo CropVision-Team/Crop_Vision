@@ -1,4 +1,4 @@
 [flake8]
 max-line-length = 100
 extend-ignore = E203
-exclude = __pycache__,.pytest_cache,dataset,checkpoints,official_test,dataset_audit,plantvillage_download
+exclude = __pycache__,.pytest_cache,dataset,dataset_80,checkpoints,checkpoints_30,checkpoints_gpu,checkpoints_gpu_40,checkpoints_v2,official_test,official_test_20,runs,dataset_audit,plantvillage_download

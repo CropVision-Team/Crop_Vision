@@ -92,7 +92,7 @@ jobs:
 
       - name: Run flake8
         working-directory: model
-        run: flake8 . --max-line-length=100 --exclude=__pycache__,.pytest_cache,dataset,checkpoints --count --show-source --statistics
+        run: flake8 . --max-line-length=100 --exclude=__pycache__,.pytest_cache,dataset,dataset_80,checkpoints,checkpoints_30,checkpoints_gpu,checkpoints_gpu_40,checkpoints_v2,official_test,official_test_20,runs --count --show-source --statistics
 
       - name: Check black formatting
         working-directory: model
